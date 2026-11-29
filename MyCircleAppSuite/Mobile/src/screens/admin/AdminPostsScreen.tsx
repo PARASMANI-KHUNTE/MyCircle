@@ -1,13 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import AdminGuard from '../../components/admin/AdminGuard';
 import AppScreen from '../../components/layout/AppScreen';
 import ScreenHeader from '../../components/layout/ScreenHeader';
 import { useTheme } from '../../context/ThemeContext';
+import { useAdminGate } from '../../hooks/useAdminGate';
+import { useAdminList } from '../../hooks/useAdminList';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { listAdminPosts, updatePostModeration } from '../../services/adminService';
-import { Alert } from '../../utils/alert';
 
 const filters = ['visible', 'hidden', 'removed'] as const;
 const actions = [
@@ -18,27 +19,30 @@ const actions = [
 
 const AdminPostsScreen = ({ navigation }: any) => {
     const { colors } = useTheme();
+    const { canFetch } = useAdminGate();
     const { confirm, dialog } = useConfirmDialog();
     const [filter, setFilter] = useState<string>('visible');
-    const [page, setPage] = useState(1);
-    const [data, setData] = useState<{ posts: any[]; totalPages: number }>({ posts: [], totalPages: 1 });
-    const [loading, setLoading] = useState(true);
 
-    const load = useCallback(async () => {
-        setLoading(true);
-        try {
-            const result = await listAdminPosts({ page, limit: 20, moderationStatus: filter });
-            setData({ posts: result.posts || [], totalPages: result.totalPages || 1 });
-        } catch (error: any) {
-            Alert.alert('Error', error?.userFriendlyMessage || 'Failed to load posts.');
-        } finally {
-            setLoading(false);
-        }
-    }, [page, filter]);
+    const fetcher = useCallback(async ({ page, limit }: { page: number; limit: number }) => {
+        const result = await listAdminPosts({ page, limit, moderationStatus: filter });
+        return { items: result.posts || [], totalPages: result.totalPages || 1 };
+    }, [filter]);
 
-    useEffect(() => {
-        load();
-    }, [load]);
+    const {
+        items: posts,
+        page,
+        totalPages,
+        loading,
+        error,
+        setPage,
+        retry,
+        refresh,
+    } = useAdminList<any>({
+        canFetch,
+        fetcher,
+        errorLabel: 'Failed to load posts.',
+        reloadKey: filter,
+    });
 
     const changeStatus = (post: any, status: 'visible' | 'hidden' | 'removed', label: string) => {
         confirm({
@@ -47,12 +51,8 @@ const AdminPostsScreen = ({ navigation }: any) => {
             confirmText: label,
             isDestructive: status !== 'visible',
             onConfirm: async () => {
-                try {
-                    await updatePostModeration(post._id, status);
-                    await load();
-                } catch (error: any) {
-                    Alert.alert('Error', error?.userFriendlyMessage || 'Failed to update post.');
-                }
+                await updatePostModeration(post._id, status);
+                await refresh();
             },
         });
     };
@@ -77,11 +77,18 @@ const AdminPostsScreen = ({ navigation }: any) => {
                         </TouchableOpacity>
                     ))}
                 </View>
-                {loading ? (
+                {error ? (
+                    <View style={styles.state}>
+                        <Text style={[styles.stateText, { color: colors.danger }]}>{error}</Text>
+                        <TouchableOpacity style={[styles.retry, { backgroundColor: colors.primary }]} onPress={retry}>
+                            <Text style={[styles.retryText, { color: colors.white }]}>Retry</Text>
+                        </TouchableOpacity>
+                    </View>
+                ) : loading ? (
                     <ActivityIndicator color={colors.primary} style={styles.loader} />
                 ) : (
                     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                        {data.posts.map((post) => (
+                        {posts.map((post) => (
                             <View key={post._id} style={[styles.card, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft }]}>
                                 <Text style={[styles.title, { color: colors.text }]}>{post.title}</Text>
                                 <Text style={[styles.meta, { color: colors.textSecondary }]}>
@@ -103,13 +110,13 @@ const AdminPostsScreen = ({ navigation }: any) => {
                                 </View>
                             </View>
                         ))}
-                        {data.posts.length === 0 && <Text style={[styles.empty, { color: colors.textSecondary }]}>No posts found.</Text>}
+                        {posts.length === 0 && <Text style={[styles.empty, { color: colors.textSecondary }]}>No posts found.</Text>}
                         <View style={styles.pagination}>
-                            <TouchableOpacity disabled={page <= 1} onPress={() => setPage((value) => value - 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page <= 1 ? 0.4 : 1 }]}>
+                            <TouchableOpacity disabled={page <= 1} onPress={() => setPage(page - 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page <= 1 ? 0.4 : 1 }]}>
                                 <Text style={{ color: colors.text }}>Prev</Text>
                             </TouchableOpacity>
-                            <Text style={{ color: colors.textSecondary }}>{page} / {data.totalPages}</Text>
-                            <TouchableOpacity disabled={page >= data.totalPages} onPress={() => setPage((value) => value + 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page >= data.totalPages ? 0.4 : 1 }]}>
+                            <Text style={{ color: colors.textSecondary }}>{page} / {totalPages}</Text>
+                            <TouchableOpacity disabled={page >= totalPages} onPress={() => setPage(page + 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page >= totalPages ? 0.4 : 1 }]}>
                                 <Text style={{ color: colors.text }}>Next</Text>
                             </TouchableOpacity>
                         </View>
@@ -125,6 +132,10 @@ const styles = StyleSheet.create({
     filters: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
     filter: { flex: 1, alignItems: 'center', borderWidth: 1, borderRadius: 999, paddingVertical: 8 },
     loader: { marginTop: 40 },
+    state: { alignItems: 'center', paddingTop: 48, gap: 12 },
+    stateText: { textAlign: 'center', fontSize: 14 },
+    retry: { borderRadius: 999, paddingHorizontal: 20, paddingVertical: 10 },
+    retryText: { fontWeight: '700' },
     content: { padding: 16, paddingBottom: 40 },
     card: { borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 10 },
     title: { fontWeight: '800', fontSize: 16 },

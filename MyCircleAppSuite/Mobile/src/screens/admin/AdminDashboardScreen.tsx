@@ -1,12 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import AdminGuard from '../../components/admin/AdminGuard';
 import AppScreen from '../../components/layout/AppScreen';
 import ScreenHeader from '../../components/layout/ScreenHeader';
 import { useTheme } from '../../context/ThemeContext';
+import { useAdminGate } from '../../hooks/useAdminGate';
 import { getAdminOverview } from '../../services/adminService';
-import { Alert } from '../../utils/alert';
+import { formatErrorMessage } from '../../utils/errorMessage';
 
 const cards = [
     { key: 'users', label: 'Users' },
@@ -25,18 +27,32 @@ const links = [
 
 const AdminDashboardScreen = ({ navigation }: any) => {
     const { colors } = useTheme();
+    const { canFetch } = useAdminGate();
     const [overview, setOverview] = useState<Record<string, number> | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
 
     const load = useCallback(async () => {
+        if (!canFetch) return;
+
+        setLoading(true);
+        setError(null);
         try {
             setOverview(await getAdminOverview());
-        } catch (error: any) {
-            Alert.alert('Error', error?.userFriendlyMessage || 'Failed to load admin overview.');
+        } catch (err) {
+            setError(formatErrorMessage(err, 'Failed to load admin overview.'));
+        } finally {
+            setLoading(false);
         }
-    }, []);
+    }, [canFetch]);
 
-    useEffect(() => {
-        load();
+    useFocusEffect(useCallback(() => {
+        void load();
+    }, [load]));
+
+    const retry = useCallback(() => {
+        setOverview(null);
+        void load();
     }, [load]);
 
     return (
@@ -45,7 +61,17 @@ const AdminDashboardScreen = ({ navigation }: any) => {
                 <ScreenHeader title="Admin" onBack={() => navigation.goBack()} />
                 <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                     <Text style={[styles.heading, { color: colors.text }]}>Progress overview</Text>
-                    {!overview ? (
+                    {error ? (
+                        <View style={styles.state}>
+                            <Text style={[styles.stateText, { color: colors.danger }]}>{error}</Text>
+                            <TouchableOpacity
+                                style={[styles.retry, { backgroundColor: colors.primary }]}
+                                onPress={retry}
+                            >
+                                <Text style={[styles.retryText, { color: colors.white }]}>Retry</Text>
+                            </TouchableOpacity>
+                        </View>
+                    ) : !overview || loading ? (
                         <ActivityIndicator color={colors.primary} style={styles.loader} />
                     ) : (
                         <View style={styles.grid}>
@@ -79,6 +105,10 @@ const styles = StyleSheet.create({
     content: { padding: 16, paddingBottom: 40 },
     heading: { fontSize: 18, fontWeight: '800', marginTop: 12, marginBottom: 12 },
     loader: { marginVertical: 32 },
+    state: { alignItems: 'center', paddingVertical: 24, gap: 12 },
+    stateText: { textAlign: 'center', fontSize: 14 },
+    retry: { borderRadius: 999, paddingHorizontal: 20, paddingVertical: 10 },
+    retryText: { fontWeight: '700' },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     card: { width: '47%', borderRadius: 14, borderWidth: 1, padding: 16, minHeight: 90, justifyContent: 'center' },
     cardValue: { fontSize: 26, fontWeight: '800' },

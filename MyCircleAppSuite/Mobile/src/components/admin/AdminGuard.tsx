@@ -16,10 +16,18 @@ const AdminGuard = ({ navigation, children }: AdminGuardProps) => {
     const { user } = useAuth() as any;
     const { colors } = useTheme();
 
+    const goBack = () => {
+        if (navigation?.canGoBack?.()) {
+            navigation.goBack();
+            return;
+        }
+        navigation?.reset?.({ index: 0, routes: [{ name: 'MainTabs' }] });
+    };
+
     if (!isAdminUser(user)) {
         return (
             <AppScreen>
-                <ScreenHeader title="Admin" onBack={() => navigation.goBack()} />
+                <ScreenHeader title="Admin" onBack={goBack} />
                 <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
                     <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>
                         Admin access required
@@ -28,7 +36,7 @@ const AdminGuard = ({ navigation, children }: AdminGuardProps) => {
                         You do not have permission to view this area.
                     </Text>
                     <TouchableOpacity
-                        onPress={() => navigation.goBack()}
+                        onPress={goBack}
                         style={{ marginTop: 20, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 999, backgroundColor: colors.primary }}
                     >
                         <Text style={{ color: colors.white, fontWeight: '700' }}>Go back</Text>

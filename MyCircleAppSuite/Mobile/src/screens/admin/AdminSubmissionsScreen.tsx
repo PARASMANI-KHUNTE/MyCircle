@@ -1,54 +1,58 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import AdminGuard from '../../components/admin/AdminGuard';
 import AppScreen from '../../components/layout/AppScreen';
 import ScreenHeader from '../../components/layout/ScreenHeader';
 import { useTheme } from '../../context/ThemeContext';
+import { useAdminGate } from '../../hooks/useAdminGate';
+import { useAdminList } from '../../hooks/useAdminList';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { listAdminSubmissions, updateSupportSubmission } from '../../services/adminService';
-import { Alert } from '../../utils/alert';
 
 const types = ['report', 'help', 'feedback'] as const;
 const statuses = ['open', 'in_progress', 'resolved', 'dismissed'] as const;
 
 const AdminSubmissionsScreen = ({ navigation }: any) => {
     const { colors } = useTheme();
+    const { canFetch } = useAdminGate();
     const { confirm, dialog } = useConfirmDialog();
     const [type, setType] = useState<string>('');
-    const [page, setPage] = useState(1);
     const [responses, setResponses] = useState<Record<string, string>>({});
-    const [data, setData] = useState<{ submissions: any[]; totalPages: number }>({ submissions: [], totalPages: 1 });
-    const [loading, setLoading] = useState(true);
 
-    const load = useCallback(async () => {
-        setLoading(true);
-        try {
-            const result = await listAdminSubmissions({ page, limit: 20, ...(type ? { type } : {}) });
-            setData({ submissions: result.submissions || [], totalPages: result.totalPages || 1 });
-            setResponses({});
-        } catch (error: any) {
-            Alert.alert('Error', error?.userFriendlyMessage || 'Failed to load submissions.');
-        } finally {
-            setLoading(false);
-        }
-    }, [page, type]);
+    const fetcher = useCallback(async ({ page, limit }: { page: number; limit: number }) => {
+        const result = await listAdminSubmissions({ page, limit, ...(type ? { type } : {}) });
+        return { items: result.submissions || [], totalPages: result.totalPages || 1 };
+    }, [type]);
 
-    useEffect(() => {
-        load();
-    }, [load]);
+    const {
+        items: submissions,
+        page,
+        totalPages,
+        loading,
+        error,
+        setPage,
+        retry,
+        refresh,
+    } = useAdminList<any>({
+        canFetch,
+        fetcher,
+        errorLabel: 'Failed to load submissions.',
+        reloadKey: type,
+    });
 
     const update = (item: any, status: typeof statuses[number]) => {
         const apply = async () => {
-            try {
-                await updateSupportSubmission(item._id, {
-                    status,
-                    response: responses[item._id] ?? item.response ?? '',
-                });
-                await load();
-            } catch (error: any) {
-                Alert.alert('Error', error?.userFriendlyMessage || 'Failed to update submission.');
-            }
+            await updateSupportSubmission(item._id, {
+                status,
+                response: responses[item._id] ?? item.response ?? '',
+            });
+            await refresh();
+            setResponses((current) => {
+                const next = { ...current };
+                delete next[item._id];
+                return next;
+            });
         };
 
         if (['resolved', 'dismissed'].includes(status)) {
@@ -61,7 +65,7 @@ const AdminSubmissionsScreen = ({ navigation }: any) => {
             });
             return;
         }
-        apply();
+        void apply();
     };
 
     return (
@@ -87,11 +91,18 @@ const AdminSubmissionsScreen = ({ navigation }: any) => {
                         </TouchableOpacity>
                     ))}
                 </View>
-                {loading ? (
+                {error ? (
+                    <View style={styles.state}>
+                        <Text style={[styles.stateText, { color: colors.danger }]}>{error}</Text>
+                        <TouchableOpacity style={[styles.retry, { backgroundColor: colors.primary }]} onPress={retry}>
+                            <Text style={[styles.retryText, { color: colors.white }]}>Retry</Text>
+                        </TouchableOpacity>
+                    </View>
+                ) : loading ? (
                     <ActivityIndicator color={colors.primary} style={styles.loader} />
                 ) : (
                     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                        {data.submissions.map((item) => (
+                        {submissions.map((item) => (
                             <View key={item._id} style={[styles.card, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft }]}>
                                 <View style={styles.badgeRow}>
                                     <Text style={[styles.badge, { color: colors.text, borderColor: colors.borderSoft, textTransform: 'capitalize' }]}>{item.type}</Text>
@@ -124,13 +135,13 @@ const AdminSubmissionsScreen = ({ navigation }: any) => {
                                 </View>
                             </View>
                         ))}
-                        {data.submissions.length === 0 && <Text style={[styles.empty, { color: colors.textSecondary }]}>No submissions found.</Text>}
+                        {submissions.length === 0 && <Text style={[styles.empty, { color: colors.textSecondary }]}>No submissions found.</Text>}
                         <View style={styles.pagination}>
-                            <TouchableOpacity disabled={page <= 1} onPress={() => setPage((value) => value - 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page <= 1 ? 0.4 : 1 }]}>
+                            <TouchableOpacity disabled={page <= 1} onPress={() => setPage(page - 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page <= 1 ? 0.4 : 1 }]}>
                                 <Text style={{ color: colors.text }}>Prev</Text>
                             </TouchableOpacity>
-                            <Text style={{ color: colors.textSecondary }}>{page} / {data.totalPages}</Text>
-                            <TouchableOpacity disabled={page >= data.totalPages} onPress={() => setPage((value) => value + 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page >= data.totalPages ? 0.4 : 1 }]}>
+                            <Text style={{ color: colors.textSecondary }}>{page} / {totalPages}</Text>
+                            <TouchableOpacity disabled={page >= totalPages} onPress={() => setPage(page + 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page >= totalPages ? 0.4 : 1 }]}>
                                 <Text style={{ color: colors.text }}>Next</Text>
                             </TouchableOpacity>
                         </View>
@@ -146,6 +157,10 @@ const styles = StyleSheet.create({
     filters: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingTop: 8 },
     filter: { flex: 1, alignItems: 'center', borderWidth: 1, borderRadius: 999, paddingVertical: 8 },
     loader: { marginTop: 40 },
+    state: { alignItems: 'center', paddingTop: 48, gap: 12 },
+    stateText: { textAlign: 'center', fontSize: 14 },
+    retry: { borderRadius: 999, paddingHorizontal: 20, paddingVertical: 10 },
+    retryText: { fontWeight: '700' },
     content: { padding: 16, paddingBottom: 40 },
     card: { borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 10 },
     badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

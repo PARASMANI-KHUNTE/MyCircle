@@ -1,14 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import AdminGuard from '../../components/admin/AdminGuard';
 import AppScreen from '../../components/layout/AppScreen';
 import ScreenHeader from '../../components/layout/ScreenHeader';
-import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useAdminGate } from '../../hooks/useAdminGate';
+import { useAdminList } from '../../hooks/useAdminList';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { listAdminUsers, updateUserStatus } from '../../services/adminService';
-import { Alert } from '../../utils/alert';
 
 const statusActions = [
     { status: 'active', label: 'Restore', destructive: false },
@@ -18,28 +19,31 @@ const statusActions = [
 
 const AdminUsersScreen = ({ navigation }: any) => {
     const { colors } = useTheme();
-    const { user: currentUser } = useAuth() as any;
+    const { canFetch, currentUser } = useAdminGate();
     const { confirm, dialog } = useConfirmDialog();
-    const [query, setQuery] = useState('');
-    const [page, setPage] = useState(1);
-    const [data, setData] = useState<{ users: any[]; totalPages: number }>({ users: [], totalPages: 1 });
-    const [loading, setLoading] = useState(true);
+    const [searchInput, setSearchInput] = useState('');
+    const query = useDebouncedValue(searchInput, 300);
 
-    const load = useCallback(async () => {
-        setLoading(true);
-        try {
-            const result = await listAdminUsers({ page, limit: 20, q: query });
-            setData({ users: result.users || [], totalPages: result.totalPages || 1 });
-        } catch (error: any) {
-            Alert.alert('Error', error?.userFriendlyMessage || 'Failed to load users.');
-        } finally {
-            setLoading(false);
-        }
-    }, [page, query]);
+    const fetcher = useCallback(async ({ page, limit }: { page: number; limit: number }) => {
+        const result = await listAdminUsers({ page, limit, q: query });
+        return { items: result.users || [], totalPages: result.totalPages || 1 };
+    }, [query]);
 
-    useEffect(() => {
-        load();
-    }, [load]);
+    const {
+        items: users,
+        page,
+        totalPages,
+        loading,
+        error,
+        setPage,
+        retry,
+        refresh,
+    } = useAdminList<any>({
+        canFetch,
+        fetcher,
+        errorLabel: 'Failed to load users.',
+        reloadKey: query,
+    });
 
     const changeStatus = (item: any, status: 'active' | 'suspended' | 'banned', label: string) => {
         confirm({
@@ -48,12 +52,8 @@ const AdminUsersScreen = ({ navigation }: any) => {
             confirmText: label,
             isDestructive: status !== 'active',
             onConfirm: async () => {
-                try {
-                    await updateUserStatus(item._id, status);
-                    await load();
-                } catch (error: any) {
-                    Alert.alert('Error', error?.userFriendlyMessage || 'Failed to update user.');
-                }
+                await updateUserStatus(item._id, status);
+                await refresh();
             },
         });
     };
@@ -64,19 +64,26 @@ const AdminUsersScreen = ({ navigation }: any) => {
                 <ScreenHeader title="Users" onBack={() => navigation.goBack()} />
                 <View style={styles.searchRow}>
                     <TextInput
-                        value={query}
-                        onChangeText={(text) => { setQuery(text); setPage(1); }}
+                        value={searchInput}
+                        onChangeText={(text) => { setSearchInput(text); setPage(1); }}
                         placeholder="Search name or email"
                         placeholderTextColor={colors.textMuted}
                         style={[styles.search, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft, color: colors.text }]}
                     />
                 </View>
-                {loading ? (
+                {error ? (
+                    <View style={styles.state}>
+                        <Text style={[styles.stateText, { color: colors.danger }]}>{error}</Text>
+                        <TouchableOpacity style={[styles.retry, { backgroundColor: colors.primary }]} onPress={retry}>
+                            <Text style={[styles.retryText, { color: colors.white }]}>Retry</Text>
+                        </TouchableOpacity>
+                    </View>
+                ) : loading ? (
                     <ActivityIndicator color={colors.primary} style={styles.loader} />
                 ) : (
                     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                        {data.users.map((item) => {
-                            const isSelf = String(item._id) === String(currentUser?._id || currentUser?.id);
+                        {users.map((item) => {
+                            const isSelf = !!currentUser && String(item._id) === String(currentUser._id || currentUser.id);
                             return (
                                 <View key={item._id} style={[styles.card, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft }]}>
                                     <Text style={[styles.name, { color: colors.text }]}>{item.displayName || 'Unnamed user'}</Text>
@@ -107,13 +114,13 @@ const AdminUsersScreen = ({ navigation }: any) => {
                                 </View>
                             );
                         })}
-                        {data.users.length === 0 && <Text style={[styles.empty, { color: colors.textSecondary }]}>No users found.</Text>}
+                        {users.length === 0 && <Text style={[styles.empty, { color: colors.textSecondary }]}>No users found.</Text>}
                         <View style={styles.pagination}>
-                            <TouchableOpacity disabled={page <= 1} onPress={() => setPage((value) => value - 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page <= 1 ? 0.4 : 1 }]}>
+                            <TouchableOpacity disabled={page <= 1} onPress={() => setPage(page - 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page <= 1 ? 0.4 : 1 }]}>
                                 <Text style={{ color: colors.text }}>Prev</Text>
                             </TouchableOpacity>
-                            <Text style={{ color: colors.textSecondary }}>{page} / {data.totalPages}</Text>
-                            <TouchableOpacity disabled={page >= data.totalPages} onPress={() => setPage((value) => value + 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page >= data.totalPages ? 0.4 : 1 }]}>
+                            <Text style={{ color: colors.textSecondary }}>{page} / {totalPages}</Text>
+                            <TouchableOpacity disabled={page >= totalPages} onPress={() => setPage(page + 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page >= totalPages ? 0.4 : 1 }]}>
                                 <Text style={{ color: colors.text }}>Next</Text>
                             </TouchableOpacity>
                         </View>
@@ -129,6 +136,10 @@ const styles = StyleSheet.create({
     searchRow: { paddingHorizontal: 16 },
     search: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
     loader: { marginTop: 40 },
+    state: { alignItems: 'center', paddingTop: 48, gap: 12 },
+    stateText: { textAlign: 'center', fontSize: 14 },
+    retry: { borderRadius: 999, paddingHorizontal: 20, paddingVertical: 10 },
+    retryText: { fontWeight: '700' },
     content: { padding: 16, paddingBottom: 40 },
     card: { borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 10 },
     name: { fontWeight: '800', fontSize: 16 },

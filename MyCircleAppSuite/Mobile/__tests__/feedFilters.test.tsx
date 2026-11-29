@@ -16,6 +16,7 @@ jest.mock('../src/context/ThemeContext', () => ({
 jest.mock('../src/context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false }) }));
 jest.mock('../src/context/SocketContext', () => ({ useSocket: () => ({ socket: null }) }));
 jest.mock('../src/context/NotificationContext', () => ({ useNotifications: () => ({ unreadCount: 0 }) }));
+jest.mock('../src/context/ChatUnreadContext', () => ({ useChatUnread: () => ({ unreadCount: 0, refresh: jest.fn() }) }));
 jest.mock('../src/context/LocationContext', () => ({
     useLocation: () => ({ location: null, requestLocation: jest.fn().mockResolvedValue(null) }),
 }));

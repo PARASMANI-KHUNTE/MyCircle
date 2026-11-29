@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { SocketProvider } from './src/context/SocketContext';
 import { NotificationProvider } from './src/context/NotificationContext';
+import { ChatUnreadProvider } from './src/context/ChatUnreadContext';
 import AlertProvider from './src/components/ui/AlertProvider';
 import { ToastProvider } from './src/components/ui/Toast';
 import { ThemeProvider } from './src/context/ThemeContext';
@@ -155,9 +156,11 @@ const App = () => {
                                 <LocationProvider>
                                     <AuthProvider>
                                         <SocketProvider>
-                                            <NotificationProvider>
-                                                <MainContent />
-                                            </NotificationProvider>
+                                            <ChatUnreadProvider>
+                                                <NotificationProvider>
+                                                    <MainContent />
+                                                </NotificationProvider>
+                                            </ChatUnreadProvider>
                                         </SocketProvider>
                                     </AuthProvider>
                                 </LocationProvider>

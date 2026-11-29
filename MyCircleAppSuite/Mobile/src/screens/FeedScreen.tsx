@@ -7,24 +7,19 @@ import { FlashList } from "@shopify/flash-list";
 import { WebView } from 'react-native-webview';
 import AppScreen from '../components/layout/AppScreen';
 import { Search, Briefcase, Zap, ShoppingCart, MapPin, Map as MapIcon, CalendarDays, ArrowUpDown, X, Check, Bell, MessageCircle, SlidersHorizontal, ArrowDownUp, Flame } from 'lucide-react-native';
-import api from '../services/api';
 import Animated, {
     FadeInDown,
 } from 'react-native-reanimated';
 import { useTheme } from '../context/ThemeContext';
-import { useAuth } from '../context/AuthContext';
 import { useLocation } from '../context/LocationContext';
 import { useNotifications } from '../context/NotificationContext';
-import Sound from 'react-native-sound';
+import { useChatUnread } from '../context/ChatUnreadContext';
 import PostCard from '../components/ui/PostCard';
 import { useSocket } from '../context/SocketContext';
 import { useToast } from '../components/ui/Toast';
 import { buildFeedMapHtml, buildLocationUpdateScript } from '../utils/feedMapHtml';
 import { formatErrorMessage } from '../utils/errorMessage';
 import PaginationFooter from '../components/ui/PaginationFooter';
-
-// Enable playback in silent mode
-Sound.setCategory('Playback');
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -64,17 +59,16 @@ const LOCATION_QUERY_INTERVAL_MS = 15000;
 const toDateKey = (date: Date) => date.toISOString().slice(0, 10);
 
 const FeedScreen = ({ navigation, route }: any) => {
-    const { isAuthenticated } = useAuth();
     const initialViewMode = route?.params?.viewMode || 'list';
     const { colors, isDark } = useTheme();
     const { socket } = useSocket() as any; // Type assertion if needed
     const { success, error: showError, info: showInfo } = useToast();
     const queryClient = useQueryClient();
     const { unreadCount } = useNotifications();
+    const { unreadCount: unreadMsgCount } = useChatUnread();
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
-    const [unreadMsgCount, setUnreadMsgCount] = useState(0);
     const [viewMode, setViewMode] = useState<'list' | 'map'>(initialViewMode);
     const [selectedPost, setSelectedPost] = useState<any | null>(null);
     const {
@@ -286,20 +280,6 @@ const FeedScreen = ({ navigation, route }: any) => {
         }
     }, [requestLocation, showError]);
 
-    const fetchUnreadMsgCount = useCallback(async () => {
-        if (!isAuthenticated) {
-            setUnreadMsgCount(0);
-            return;
-        }
-
-        try {
-            const res = await api.get('/chat/unread/count');
-            setUnreadMsgCount(res.data.count);
-        } catch (err) {
-            console.error('Failed to fetch unread messages count', err);
-        }
-    }, [isAuthenticated]);
-
     const onRefresh = useCallback(async () => {
         refetch();
     }, [refetch]);
@@ -390,34 +370,13 @@ const FeedScreen = ({ navigation, route }: any) => {
     }, [matchesActiveFilters, postsData, sortOrder]);
 
     useEffect(() => {
-        if (isAuthenticated) {
-            void fetchUnreadMsgCount();
-        } else {
-            setUnreadMsgCount(0);
-        }
-    }, [fetchUnreadMsgCount, isAuthenticated]);
+        if (!socket) return;
 
-    useEffect(() => {
-        if (socket) {
-            socket.on('new_post', handleNewPost);
-
-            if (isAuthenticated) {
-                socket.on('receive_message', fetchUnreadMsgCount);
-                socket.on('messages_read', fetchUnreadMsgCount);
-                socket.on('unread_count_update', fetchUnreadMsgCount);
-            }
-
-            return () => {
-                socket.off('new_post', handleNewPost);
-
-                if (isAuthenticated) {
-                    socket.off('receive_message', fetchUnreadMsgCount);
-                    socket.off('messages_read', fetchUnreadMsgCount);
-                    socket.off('unread_count_update', fetchUnreadMsgCount);
-                }
-            };
-        }
-    }, [socket, handleNewPost, fetchUnreadMsgCount, isAuthenticated]);
+        socket.on('new_post', handleNewPost);
+        return () => {
+            socket.off('new_post', handleNewPost);
+        };
+    }, [socket, handleNewPost]);
 
     useEffect(() => {
         if (postsData) {

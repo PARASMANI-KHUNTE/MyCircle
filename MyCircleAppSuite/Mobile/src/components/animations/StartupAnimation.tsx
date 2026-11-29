@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Image } from 'react-native';
 import Animated, {
     useSharedValue,
@@ -7,7 +7,6 @@ import Animated, {
     withDelay,
     withTiming,
     withRepeat,
-    Easing
 } from 'react-native-reanimated';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -17,25 +16,34 @@ const StartupAnimation = ({ onComplete }: { onComplete: () => void }) => {
     const opacity = useSharedValue(0);
     const textY = useSharedValue(20);
     const hiveRotate = useSharedValue(0);
-
-    const handleComplete = useCallback(() => {
-        onComplete?.();
-    }, [onComplete]);
+    const onCompleteRef = useRef(onComplete);
+    onCompleteRef.current = onComplete;
+    const animationValuesRef = useRef({ scale, opacity, textY, hiveRotate });
+    animationValuesRef.current = { scale, opacity, textY, hiveRotate };
 
     useEffect(() => {
-        scale.value = withSpring(1, { damping: 12 });
-        opacity.value = withTiming(1, { duration: 800 });
-        hiveRotate.value = withDelay(500, withRepeat(withTiming(10, { duration: 100 }), 6, true));
-        textY.value = withDelay(300, withSpring(0));
+        animationValuesRef.current.scale.value = withSpring(1, { damping: 12 });
+        animationValuesRef.current.opacity.value = withTiming(1, { duration: 800 });
+        animationValuesRef.current.hiveRotate.value = withDelay(
+            500,
+            withRepeat(withTiming(10, { duration: 100 }), 6, true)
+        );
+        animationValuesRef.current.textY.value = withDelay(300, withSpring(0));
 
-        const timer = setTimeout(() => {
-            scale.value = withTiming(0, { duration: 500, easing: Easing.back(1) });
-            opacity.value = withTiming(0, { duration: 500 });
-            setTimeout(handleComplete, 600);
+        let exitTimer: ReturnType<typeof setTimeout> | undefined;
+        const entranceTimer = setTimeout(() => {
+            animationValuesRef.current.scale.value = withTiming(0, { duration: 500 });
+            animationValuesRef.current.opacity.value = withTiming(0, { duration: 500 });
+            exitTimer = setTimeout(() => onCompleteRef.current?.(), 600);
         }, 2500);
 
-        return () => clearTimeout(timer);
-    }, [handleComplete, hiveRotate, opacity, scale, textY]);
+        return () => {
+            clearTimeout(entranceTimer);
+            if (exitTimer) {
+                clearTimeout(exitTimer);
+            }
+        };
+    }, []);
 
     const logoStyle = useAnimatedStyle(() => ({
         transform: [{ scale: scale.value }, { rotate: hiveRotate.value + 'deg' }],

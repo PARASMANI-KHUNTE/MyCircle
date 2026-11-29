@@ -3,6 +3,8 @@ import { Modal, View, Image, TouchableOpacity, StyleSheet, ScrollView, Text, use
 import { X, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
 
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../../utils/accessibility';
+
 interface ImagePreviewModalProps {
     visible: boolean;
     images: string[];
@@ -47,6 +49,9 @@ const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
                 <TouchableOpacity
                     style={[styles.closeButton, { backgroundColor: colors.card + 'CC' }]}
                     onPress={onClose}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close image preview"
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                 >
                     <X size={24} color={colors.text} />
                 </TouchableOpacity>
@@ -75,6 +80,9 @@ const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
                         <TouchableOpacity
                             style={[styles.navButton, styles.navButtonLeft, { backgroundColor: colors.card + 'CC' }]}
                             onPress={goToPrevious}
+                            accessibilityRole="button"
+                            accessibilityLabel="Previous image"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                         >
                             <ChevronLeft size={32} color={colors.text} />
                         </TouchableOpacity>
@@ -82,6 +90,9 @@ const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
                         <TouchableOpacity
                             style={[styles.navButton, styles.navButtonRight, { backgroundColor: colors.card + 'CC' }]}
                             onPress={goToNext}
+                            accessibilityRole="button"
+                            accessibilityLabel="Next image"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                         >
                             <ChevronRight size={32} color={colors.text} />
                         </TouchableOpacity>
@@ -100,6 +111,10 @@ const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
                                 <TouchableOpacity
                                     key={idx}
                                     onPress={() => setCurrentIndex(idx)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`View image ${idx + 1}`}
+                                    accessibilityState={accessibilityState(currentIndex === idx)}
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                                     style={[
                                         styles.thumbnail,
                                         currentIndex === idx && { borderColor: colors.primary, borderWidth: 3 }
@@ -109,6 +124,7 @@ const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
                                         source={{ uri: img }}
                                         style={styles.thumbnailImage}
                                         resizeMode="cover"
+                                        accessibilityIgnoresInvertColors
                                     />
                                 </TouchableOpacity>
                             ))}

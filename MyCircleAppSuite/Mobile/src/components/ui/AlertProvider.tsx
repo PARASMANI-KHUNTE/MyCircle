@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'reac
 
 import { useTheme } from '../../context/ThemeContext';
 import { AlertButton, AlertRequest, setAlertHandler } from '../../utils/alert';
+import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
 
 const normalizeButtons = (buttons?: AlertButton[]) => {
     if (!buttons || buttons.length === 0) {
@@ -85,8 +86,9 @@ const AlertHost = () => {
                 <Pressable
                     style={[styles.container, shadow.md, { backgroundColor: colors.card, borderColor: colors.borderSoft }]}
                     onPress={(event) => event.stopPropagation()}
+                    accessibilityViewIsModal={true}
                 >
-                    <Text style={[styles.title, { color: colors.text }]}>{currentAlert?.title}</Text>
+                    <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">{currentAlert?.title}</Text>
                     {!!currentAlert?.message && (
                         <Text style={[styles.message, { color: colors.textSecondary }]}>{currentAlert.message}</Text>
                     )}
@@ -101,6 +103,9 @@ const AlertHost = () => {
                                 <TouchableOpacity
                                     key={`${button.text}-${index}`}
                                     onPress={() => closeAlert(button)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={button.text}
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                                     style={[
                                         styles.button,
                                         isStacked ? styles.buttonStacked : styles.buttonInline,

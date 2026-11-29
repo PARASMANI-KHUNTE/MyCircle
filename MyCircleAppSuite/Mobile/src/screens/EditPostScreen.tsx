@@ -18,6 +18,7 @@ import {
     TITLE_MAX_LENGTH,
     validatePostDraft,
 } from '../utils/postValidation';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 type EditFormValues = {
     title: string;
@@ -316,10 +317,22 @@ const EditPostScreen = ({ navigation, route }: any) => {
             <SafeAreaView style={styles.container}>
                 <View style={styles.stateContainer}>
                     <Text style={styles.stateText}>{loadError || 'This post is no longer available.'}</Text>
-                    <TouchableOpacity onPress={() => void loadPost()} style={styles.stateButton}>
+                    <TouchableOpacity
+                        onPress={() => void loadPost()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Retry loading post"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        style={styles.stateButton}
+                    >
                         <Text style={styles.stateButtonText}>Retry</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={styles.stateSecondaryButton}>
+                    <TouchableOpacity
+                        onPress={() => navigation.goBack()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        style={styles.stateSecondaryButton}
+                    >
                         <Text style={styles.stateText}>Go Back</Text>
                     </TouchableOpacity>
                 </View>
@@ -340,13 +353,23 @@ const EditPostScreen = ({ navigation, route }: any) => {
 
             {/* Header */}
             <Animated.View entering={FadeInDown.delay(100).duration(600).springify()} style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+                <TouchableOpacity
+                    onPress={() => navigation.goBack()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                    style={styles.backButton}
+                >
                     <ArrowLeft size={24} color="#ffffff" />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Edit Post</Text>
-                <TouchableOpacity 
-                    onPress={handleUpdate} 
+                <TouchableOpacity
+                    onPress={handleUpdate}
                     disabled={loading}
+                    accessibilityRole="button"
+                    accessibilityLabel="Save post changes"
+                    accessibilityState={accessibilityState(undefined, loading)}
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                     style={[styles.saveButton, loading && styles.disabledButton]}
                 >
                     {loading ? (
@@ -368,15 +391,18 @@ const EditPostScreen = ({ navigation, route }: any) => {
                                 <TouchableOpacity
                                     key={cat.id}
                                     onPress={() => setType(cat.id)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={cat.label}
+                                    accessibilityState={accessibilityState(isSelected)}
                                 >
                                 <View
                                         style={[
                                             styles.categoryCard,
-                                            isSelected ? { borderColor: '#af25f4', backgroundColor: 'rgba(175, 37, 244, 0.1)' } : {}
+                                            isSelected ? { borderColor: '#af25f4', backgroundColor: 'rgba(175, 37, 244, 0.1)', borderWidth: 2 } : {}
                                         ]}
                                     >
                                         <Icon size={20} color={isSelected ? '#af25f4' : '#94a3b8'} />
-                                        <Text style={[styles.categoryLabel, { color: isSelected ? '#ffffff' : '#94a3b8' }]}>{cat.label}</Text>
+                                        <Text style={[styles.categoryLabel, { color: isSelected ? '#ffffff' : '#94a3b8', fontWeight: isSelected ? '800' : '700' }]}>{cat.label}</Text>
                                     </View>
                                 </TouchableOpacity>
                             );
@@ -433,6 +459,10 @@ const EditPostScreen = ({ navigation, route }: any) => {
                     <TouchableOpacity
                         style={styles.barterRowGlass}
                         onPress={() => setAcceptsBarter(!acceptsBarter)}
+                        accessibilityRole="switch"
+                        accessibilityLabel="Open to barter or favour"
+                        accessibilityState={accessibilityState(acceptsBarter)}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                     >
                         <View style={[styles.checkboxGlass, { borderColor: acceptsBarter ? '#af25f4' : 'rgba(255,255,255,0.2)', backgroundColor: acceptsBarter ? '#af25f4' : 'transparent' }]}>
                             {acceptsBarter && <Check size={14} color="#fff" />}
@@ -448,9 +478,16 @@ const EditPostScreen = ({ navigation, route }: any) => {
                         {durations.map((d) => {
                             const isSelected = duration === d.value;
                             return (
-                    <TouchableOpacity key={d.value} onPress={() => { setDuration(d.value); setDurationChanged(true); }}>
-                                    <View style={[styles.durationChip, isSelected ? { borderColor: '#af25f4', backgroundColor: 'rgba(175, 37, 244, 0.1)' } : {}]}>
-                                        <Text style={{ color: isSelected ? '#ffffff' : '#94a3b8', fontWeight: '700' }}>{d.label}</Text>
+                    <TouchableOpacity
+                        key={d.value}
+                        onPress={() => { setDuration(d.value); setDurationChanged(true); }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Duration ${d.label}`}
+                        accessibilityState={accessibilityState(isSelected)}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                    >
+                                    <View style={[styles.durationChip, isSelected ? { borderColor: '#af25f4', backgroundColor: 'rgba(175, 37, 244, 0.1)', borderWidth: 2 } : {}]}>
+                                        <Text style={{ color: isSelected ? '#ffffff' : '#94a3b8', fontWeight: isSelected ? '800' : '600' }}>{d.label}</Text>
                                     </View>
                                 </TouchableOpacity>
                             );
@@ -470,7 +507,12 @@ const EditPostScreen = ({ navigation, route }: any) => {
                                 placeholderTextColor="#64748b"
                             />
                         </View>
-                        <TouchableOpacity onPress={() => setShowMapModal(true)}>
+                        <TouchableOpacity
+                            onPress={() => setShowMapModal(true)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Choose location on map"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        >
                             <View style={styles.mapBtn}>
                                 <MapPin size={22} color="#af25f4" />
                             </View>
@@ -481,7 +523,12 @@ const EditPostScreen = ({ navigation, route }: any) => {
                 <Animated.View entering={FadeInDown.delay(700).springify()} style={styles.inputGroup}>
                     <Text style={styles.label}>Images</Text>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imagesScroll}>
-                        <TouchableOpacity onPress={pickImage}>
+                        <TouchableOpacity
+                            onPress={pickImage}
+                            accessibilityRole="button"
+                            accessibilityLabel="Add photos"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        >
                             <View style={styles.addImageBtn}>
                                 <Camera size={24} color="#64748b" />
                             </View>
@@ -489,7 +536,13 @@ const EditPostScreen = ({ navigation, route }: any) => {
                         {[...images, ...newImages].map((img, i) => (
                             <View key={i} style={styles.imageWrapper}>
                                 <Image source={{ uri: img.uri || img }} style={styles.image} />
-                                <TouchableOpacity onPress={() => removeImage(img.uri || img, !!img.isNew)} style={styles.removeBtn}>
+                                <TouchableOpacity
+                                    onPress={() => removeImage(img.uri || img, !!img.isNew)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Remove image ${i + 1}`}
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                    style={styles.removeBtn}
+                                >
                                     <X size={12} color="#fff" />
                                 </TouchableOpacity>
                                 {img.isNew && <View style={styles.newBadge}><Text style={styles.newBadgeText}>NEW</Text></View>}
@@ -504,7 +557,13 @@ const EditPostScreen = ({ navigation, route }: any) => {
                     <SafeAreaView style={{ flex: 1 }}>
                         <View style={styles.header}>
                             <Text style={styles.headerTitle}>Pin Location</Text>
-                            <TouchableOpacity onPress={() => setShowMapModal(false)} style={styles.backBtn}>
+                            <TouchableOpacity
+                                onPress={() => setShowMapModal(false)}
+                                accessibilityRole="button"
+                                accessibilityLabel="Close map"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                style={styles.backBtn}
+                            >
                                 <X size={24} color="#ffffff" />
                             </TouchableOpacity>
                         </View>

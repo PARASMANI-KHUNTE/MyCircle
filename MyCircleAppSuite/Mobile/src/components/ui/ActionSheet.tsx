@@ -3,6 +3,8 @@ import { View, Text, Modal, TouchableOpacity, StyleSheet, TouchableWithoutFeedba
 import { useTheme } from '../../context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
+
 export interface ActionItem {
     label: string;
     onPress: () => void;
@@ -34,10 +36,10 @@ const ActionSheet: React.FC<ActionSheetProps> = ({ visible, onClose, title, desc
             <TouchableWithoutFeedback onPress={onClose}>
                 <View style={[styles.overlay, { backgroundColor: 'rgba(0,0,0,0.7)' }]}>
                     <TouchableWithoutFeedback>
-                        <View style={[styles.container, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <View style={[styles.container, { backgroundColor: colors.card, borderColor: colors.border }]} accessibilityViewIsModal={true}>
                             <View style={styles.header}>
                                 <View style={styles.headerContent}>
-                                    {title && <Text style={[styles.title, { color: colors.text }]}>{title}</Text>}
+                                    {title && <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">{title}</Text>}
                                     {description && <Text style={[styles.description, { color: colors.textSecondary }]}>{description}</Text>}
                                 </View>
                                 {/* Optional Close Icon if needed, but tap outside is standard */}
@@ -50,6 +52,9 @@ const ActionSheet: React.FC<ActionSheetProps> = ({ visible, onClose, title, desc
                                     return (
                                         <TouchableOpacity
                                             key={index}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={action.label}
+                                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                                             onPress={() => {
                                                 onClose();
                                                 setTimeout(action.onPress, 100); // Small delay to allow modal to close
@@ -74,6 +79,9 @@ const ActionSheet: React.FC<ActionSheetProps> = ({ visible, onClose, title, desc
                             {/* Cancel Button */}
                             <TouchableOpacity
                                 onPress={onClose}
+                                accessibilityRole="button"
+                                accessibilityLabel="Cancel"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                                 style={[styles.cancelButton, { backgroundColor: colors.background, marginTop: 12 }]}
                             >
                                 <Text style={[styles.cancelLabel, { color: colors.text }]}>Cancel</Text>

@@ -9,6 +9,7 @@ import { useAdminGate } from '../../hooks/useAdminGate';
 import { useAdminList } from '../../hooks/useAdminList';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { listAdminSubmissions, updateSupportSubmission } from '../../services/adminService';
+import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
 
 const types = ['report', 'help', 'feedback'] as const;
 const statuses = ['open', 'in_progress', 'resolved', 'dismissed'] as const;
@@ -76,6 +77,10 @@ const AdminSubmissionsScreen = ({ navigation }: any) => {
                     <TouchableOpacity
                         onPress={() => { setType(''); setPage(1); }}
                         style={[styles.filter, { borderColor: colors.borderSoft, backgroundColor: !type ? colors.primary : colors.cardSoft }]}
+                        accessibilityRole="tab"
+                        accessibilityLabel="Show all submissions"
+                        accessibilityState={{ selected: !type }}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                     >
                         <Text style={{ color: !type ? colors.white : colors.text, fontSize: 12, fontWeight: '700' }}>All</Text>
                     </TouchableOpacity>
@@ -84,6 +89,10 @@ const AdminSubmissionsScreen = ({ navigation }: any) => {
                             key={option}
                             onPress={() => { setType(option); setPage(1); }}
                             style={[styles.filter, { borderColor: colors.borderSoft, backgroundColor: type === option ? colors.primary : colors.cardSoft }]}
+                            accessibilityRole="tab"
+                            accessibilityLabel={`Filter submissions by ${option}`}
+                            accessibilityState={{ selected: type === option }}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                         >
                             <Text style={{ color: type === option ? colors.white : colors.text, fontSize: 12, fontWeight: '700', textTransform: 'capitalize' }}>
                                 {option}
@@ -94,7 +103,12 @@ const AdminSubmissionsScreen = ({ navigation }: any) => {
                 {error ? (
                     <View style={styles.state}>
                         <Text style={[styles.stateText, { color: colors.danger }]}>{error}</Text>
-                        <TouchableOpacity style={[styles.retry, { backgroundColor: colors.primary }]} onPress={retry}>
+                        <TouchableOpacity
+                            style={[styles.retry, { backgroundColor: colors.primary }]}
+                            onPress={retry}
+                            accessibilityRole="button"
+                            accessibilityLabel="Retry loading submissions"
+                        >
                             <Text style={[styles.retryText, { color: colors.white }]}>Retry</Text>
                         </TouchableOpacity>
                     </View>
@@ -118,6 +132,7 @@ const AdminSubmissionsScreen = ({ navigation }: any) => {
                                     onChangeText={(text) => setResponses((current) => ({ ...current, [item._id]: text }))}
                                     placeholder="Optional response"
                                     placeholderTextColor={colors.textMuted}
+                                    accessibilityLabel="Optional response to submission"
                                     style={[styles.input, { borderColor: colors.borderSoft, color: colors.text, backgroundColor: colors.backdrop }]}
                                 />
                                 <View style={styles.actions}>
@@ -128,6 +143,9 @@ const AdminSubmissionsScreen = ({ navigation }: any) => {
                                                 key={status}
                                                 onPress={() => update(item, status)}
                                                 style={[styles.action, { borderColor: colors.borderSoft }]}
+                                                accessibilityRole="button"
+                                                accessibilityLabel={`Mark submission ${status.replace('_', ' ')}`}
+                                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                                             >
                                                 <Text style={{ color: colors.text, fontSize: 11, textTransform: 'capitalize' }}>{status.replace('_', ' ')}</Text>
                                             </TouchableOpacity>
@@ -137,11 +155,27 @@ const AdminSubmissionsScreen = ({ navigation }: any) => {
                         ))}
                         {submissions.length === 0 && <Text style={[styles.empty, { color: colors.textSecondary }]}>No submissions found.</Text>}
                         <View style={styles.pagination}>
-                            <TouchableOpacity disabled={page <= 1} onPress={() => setPage(page - 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page <= 1 ? 0.4 : 1 }]}>
+                            <TouchableOpacity
+                                disabled={page <= 1}
+                                onPress={() => setPage(page - 1)}
+                                style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page <= 1 ? 0.4 : 1 }]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Previous page"
+                                accessibilityState={{ disabled: page <= 1 }}
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            >
                                 <Text style={{ color: colors.text }}>Prev</Text>
                             </TouchableOpacity>
                             <Text style={{ color: colors.textSecondary }}>{page} / {totalPages}</Text>
-                            <TouchableOpacity disabled={page >= totalPages} onPress={() => setPage(page + 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page >= totalPages ? 0.4 : 1 }]}>
+                            <TouchableOpacity
+                                disabled={page >= totalPages}
+                                onPress={() => setPage(page + 1)}
+                                style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page >= totalPages ? 0.4 : 1 }]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Next page"
+                                accessibilityState={{ disabled: page >= totalPages }}
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            >
                                 <Text style={{ color: colors.text }}>Next</Text>
                             </TouchableOpacity>
                         </View>

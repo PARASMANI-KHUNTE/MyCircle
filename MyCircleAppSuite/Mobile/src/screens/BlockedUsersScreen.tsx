@@ -10,6 +10,7 @@ import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
 import { getAvatarUrl } from '../utils/avatar';
 import { formatErrorMessage } from '../utils/errorMessage';
+import { ACCESSIBILITY_HIT_SLOP } from '../utils/accessibility';
 
 const BlockedUsersScreen = ({ navigation }: any) => {
     const { colors } = useTheme();
@@ -71,6 +72,9 @@ const BlockedUsersScreen = ({ navigation }: any) => {
                     activeOpacity={0.85}
                     onPress={() => handleUnblock(item._id, item.displayName)}
                     style={[styles.unblockButton, { backgroundColor: colors.successSoft, borderColor: colors.successSoft }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Unblock ${item.displayName}`}
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                 >
                     <Text style={[styles.unblockText, { color: colors.success }]}>Unblock</Text>
                 </TouchableOpacity>
@@ -100,6 +104,8 @@ const BlockedUsersScreen = ({ navigation }: any) => {
                         testID="blocked-users-retry-button"
                         onPress={fetchBlockedUsers}
                         style={[styles.retryButton, { backgroundColor: colors.primary }]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Retry loading blocked users"
                     >
                         <Text style={styles.retryButtonText}>Retry</Text>
                     </TouchableOpacity>
@@ -113,6 +119,8 @@ const BlockedUsersScreen = ({ navigation }: any) => {
                                 testID="blocked-users-refresh-retry"
                                 onPress={fetchBlockedUsers}
                                 style={[styles.retryButton, { backgroundColor: colors.primary }]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Retry refreshing blocked users"
                             >
                                 <Text style={styles.retryButtonText}>Retry</Text>
                             </TouchableOpacity>

@@ -11,6 +11,7 @@ import ScreenHeader from '../components/layout/ScreenHeader';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
+import { ACCESSIBILITY_HIT_SLOP } from '../utils/accessibility';
 
 const LoginScreen = ({ navigation }: any) => {
     const { colors } = useTheme();
@@ -146,7 +147,14 @@ const LoginScreen = ({ navigation }: any) => {
                                         onFocus={() => setFocusedInput('password')}
                                         onBlur={() => setFocusedInput(null)}
                                     />
-                                    <TouchableOpacity style={styles.passwordToggle} onPress={() => setShowPassword(prev => !prev)}>
+                                    <TouchableOpacity
+                                        style={styles.passwordToggle}
+                                        onPress={() => setShowPassword(prev => !prev)}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                                        accessibilityState={{ selected: showPassword }}
+                                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                    >
                                         {showPassword ? (
                                             <EyeOff size={20} color={colors.textSecondary} />
                                         ) : (
@@ -156,7 +164,15 @@ const LoginScreen = ({ navigation }: any) => {
                                 </View>
                             </View>
 
-                            <TouchableOpacity activeOpacity={0.9} style={[styles.primaryButton, { backgroundColor: colors.primary }, loading && styles.disabled]} onPress={handleLogin} disabled={loading || googleLoading}>
+                            <TouchableOpacity
+                                activeOpacity={0.9}
+                                style={[styles.primaryButton, { backgroundColor: colors.primary }, loading && styles.disabled]}
+                                onPress={handleLogin}
+                                disabled={loading || googleLoading}
+                                accessibilityRole="button"
+                                accessibilityLabel={loading ? 'Signing in' : 'Sign in'}
+                                accessibilityState={{ disabled: loading || googleLoading, busy: loading }}
+                            >
                                 <Text style={[styles.primaryButtonText, { color: colors.white }]}>{loading ? 'Signing In...' : 'Sign In'}</Text>
                             </TouchableOpacity>
 
@@ -175,6 +191,9 @@ const LoginScreen = ({ navigation }: any) => {
                                 ]}
                                 onPress={handleGoogleLogin}
                                 disabled={loading || googleLoading}
+                                accessibilityRole="button"
+                                accessibilityLabel="Continue with Google"
+                                accessibilityState={{ disabled: loading || googleLoading, busy: googleLoading }}
                             >
                                 {googleLoading ? (
                                     <ActivityIndicator size="small" color={colors.primary} />
@@ -193,12 +212,24 @@ const LoginScreen = ({ navigation }: any) => {
                     </Animated.View>
 
                     <Animated.View entering={FadeInUp.delay(600).duration(800).springify()} style={styles.footer}>
-                        <TouchableOpacity onPress={() => navigation.navigate('Register')} style={styles.linkRow}>
+                        <TouchableOpacity
+                            onPress={() => navigation.navigate('Register')}
+                            style={styles.linkRow}
+                            accessibilityRole="link"
+                            accessibilityLabel="Sign up for a new account"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        >
                             <Text style={[styles.linkLabel, { color: colors.textMuted }]}>Don't have an account?</Text>
                             <Text style={[styles.linkValue, { color: colors.primary }]}>Sign Up</Text>
                         </TouchableOpacity>
 
-                        <TouchableOpacity onPress={() => navigation.navigate('Landing')} style={styles.linkOnly}>
+                        <TouchableOpacity
+                            onPress={() => navigation.navigate('Landing')}
+                            style={styles.linkOnly}
+                            accessibilityRole="link"
+                            accessibilityLabel="Back to landing screen"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        >
                             <Text style={[styles.backText, { color: colors.textSecondary }]}>← Back to Landing</Text>
                         </TouchableOpacity>
                     </Animated.View>

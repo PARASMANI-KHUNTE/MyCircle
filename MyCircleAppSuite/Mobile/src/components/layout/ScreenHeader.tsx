@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 
 import { useTheme } from '../../context/ThemeContext';
+import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
 
 type ScreenHeaderProps = {
     title: string;
@@ -20,6 +21,9 @@ const ScreenHeader = ({ title, onBack, right }: ScreenHeaderProps) => {
                     <TouchableOpacity
                         onPress={onBack}
                         activeOpacity={0.85}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                         style={[
                             styles.backButton,
                             {

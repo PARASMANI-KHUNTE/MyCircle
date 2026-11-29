@@ -21,6 +21,7 @@ import { formatPostPrice, reconcileLikes, resolveShareLink } from '../../utils/p
 import { getLocalPlaceholderSuggestion } from '../../utils/aiPlaceholders';
 import GenerativePlaceholder from './GenerativePlaceholder';
 import TrustBadge from './TrustBadge';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../../utils/accessibility';
 
 interface PostCardProps {
     post: {
@@ -161,6 +162,8 @@ const PostCard = ({ post, onPress }: PostCardProps) => {
     return (
         <Pressable
             onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={`View details for ${post.title}`}
             style={[
                 styles.cardContainer,
                 {
@@ -211,6 +214,12 @@ const PostCard = ({ post, onPress }: PostCardProps) => {
                 <View style={styles.topRightActions}>
                     <TouchableOpacity
                         onPress={handleLike}
+                        accessibilityRole="button"
+                        accessibilityLabel={isLiked
+                            ? `Remove ${post.title} from favorites`
+                            : `Save ${post.title} to favorites`}
+                        accessibilityState={accessibilityState(isLiked)}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                         style={[
                             styles.circleActionBtn,
                             {
@@ -230,6 +239,9 @@ const PostCard = ({ post, onPress }: PostCardProps) => {
 
                     <TouchableOpacity
                         onPress={handleShare}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Share ${post.title}`}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                         style={[
                             styles.circleActionBtn,
                             {

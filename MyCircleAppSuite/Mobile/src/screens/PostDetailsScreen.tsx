@@ -45,6 +45,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { getPostInsights, getPostExplanation } from '../services/aiService';
 import { getAiListItems, getLocalPlaceholderSuggestion } from '../utils/aiPlaceholders';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 import ActionSheet, { ActionItem } from '../components/ui/ActionSheet';
 import ImagePreviewModal from '../components/ui/ImagePreviewModal';
@@ -337,6 +338,9 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                 >
                     <TouchableOpacity
                         onPress={() => navigation.goBack()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                         style={[
                             styles.headerButton,
                             {
@@ -358,6 +362,9 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                     <View style={styles.headerRightActions}>
                         <TouchableOpacity
                             onPress={handleShare}
+                            accessibilityRole="button"
+                            accessibilityLabel="Share post"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={[
                                 styles.headerButton,
                                 {
@@ -373,6 +380,9 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                         </TouchableOpacity>
                         <TouchableOpacity
                             onPress={showMenu}
+                            accessibilityRole="button"
+                            accessibilityLabel="More post options"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={[
                                 styles.headerButton,
                                 {
@@ -409,6 +419,8 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                                 {post.images.map((img: string, idx: number) => (
                                     <TouchableOpacity
                                         key={idx}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`View post image ${idx + 1} of ${post.images.length}`}
                                         activeOpacity={0.9}
                                         onPress={() => {
                                             setSelectedImageIndex(idx);
@@ -501,6 +513,9 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                                         const url = `https://www.google.com/maps/dir/?api=1&destination=${post.approvedLocationShare.lat},${post.approvedLocationShare.lng}`;
                                         import('react-native').then((RN) => RN.Linking.openURL(url).catch(() => Alert.alert('Error', 'Could not open maps')));
                                     }}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Navigate to shared meeting location"
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                                     style={styles.locationRow}
                                     activeOpacity={0.8}
                                 >
@@ -516,6 +531,8 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                                         userId: post.user?._id,
                                     })
                                 }
+                                accessibilityRole="button"
+                                accessibilityLabel={`View profile of ${post.user?.displayName || 'this community member'}`}
                                 style={[
                                     styles.userRowCard,
                                     {
@@ -681,6 +698,9 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                             {/* AI Insights Card */}
                             <TouchableOpacity
                                 onPress={handleGetInsights}
+                                accessibilityRole="button"
+                                accessibilityLabel="Generate AI price appraisal and neighborhood tips"
+                                accessibilityState={accessibilityState(undefined, isGeneratingAI)}
                                 style={[
                                     styles.aiCard,
                                     {
@@ -824,6 +844,10 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                         {/* Like Button */}
                         <TouchableOpacity
                             onPress={handleLike}
+                            accessibilityRole="switch"
+                            accessibilityLabel="Like post"
+                            accessibilityState={accessibilityState(Boolean(isLiked))}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={[
                                 styles.actionIconBtn,
                                 {
@@ -845,6 +869,9 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                         {/* Request Contact Button / owner label */}
                         <TouchableOpacity
                             onPress={handleRequestContact}
+                            accessibilityRole="button"
+                            accessibilityLabel={contactAction.label}
+                            accessibilityState={accessibilityState(undefined, !contactAction.showRequest || contactAction.disabled)}
                             style={[
                                 styles.requestMainBtn,
                                 {
@@ -875,6 +902,9 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                         {/* Message Button */}
                         <TouchableOpacity
                             onPress={handleMessage}
+                            accessibilityRole="button"
+                            accessibilityLabel="Message post author"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={[
                                 styles.actionIconBtn,
                                 {

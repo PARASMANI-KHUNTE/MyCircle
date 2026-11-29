@@ -7,6 +7,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import GlassView from '../components/ui/GlassView';
 import { useTheme } from '../context/ThemeContext';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const TabIcon = ({ routeName, isFocused, color }: { routeName: string; isFocused: boolean; color: string }) => {
     let Icon = Home;
@@ -111,7 +112,16 @@ const ModernTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => 
                         };
 
                         return (
-                            <TouchableOpacity key={route.key} activeOpacity={0.8} onPress={onPress} style={styles.tabButton}>
+                            <TouchableOpacity
+                                key={route.key}
+                                activeOpacity={0.8}
+                                onPress={onPress}
+                                accessibilityRole="tab"
+                                accessibilityLabel={route.name === 'MapView' ? 'Map' : route.name}
+                                accessibilityState={accessibilityState(isFocused)}
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                style={styles.tabButton}
+                            >
                                 <TabIcon routeName={route.name} isFocused={isFocused} color={isFocused ? colors.primary : colors.textSecondary} />
                             </TouchableOpacity>
                         );
@@ -123,6 +133,9 @@ const ModernTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => 
                 <TouchableOpacity
                     activeOpacity={0.9}
                     onPress={onCreatePress}
+                    accessibilityRole="button"
+                    accessibilityLabel="Create post"
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                     style={[styles.createButton, { backgroundColor: colors.primary, borderColor: colors.background }]}
                 >
                     <Plus size={32} color={colors.white} />

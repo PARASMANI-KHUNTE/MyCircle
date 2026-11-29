@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react-native';
 import { navigationRef } from '../../services/navigationService';
+import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
 
 export type ErrorBoundaryColors = {
     background: string;
@@ -167,6 +168,9 @@ export class ErrorBoundary extends Component<Props, State> {
                                 }]}
                                 onPress={this.handleGoHome}
                                 activeOpacity={0.8}
+                                accessibilityRole="button"
+                                accessibilityLabel="Return home"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                             >
                                 <Home size={18} color={palette.secondaryText} style={styles.buttonIcon} />
                                 <Text style={[styles.secondaryButtonText, { color: palette.secondaryText }]}>
@@ -179,6 +183,9 @@ export class ErrorBoundary extends Component<Props, State> {
                                 style={[styles.primaryButton, { backgroundColor: palette.primary }]}
                                 onPress={this.resetError}
                                 activeOpacity={0.8}
+                                accessibilityRole="button"
+                                accessibilityLabel="Try again"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                             >
                                 <RefreshCw size={18} color={palette.onPrimary} style={styles.buttonIcon} />
                                 <Text style={[styles.primaryButtonText, { color: palette.onPrimary }]}>

@@ -11,6 +11,7 @@ import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
 import { checkForAppUpdate, UpdateStatusState } from '../services/updateService';
 import { getAppVersion } from '../utils/appVersion';
+import { accessibilityState } from '../utils/accessibility';
 
 type SettingIcon = React.ComponentType<{ size?: number; color?: string }>;
 
@@ -45,6 +46,11 @@ const SettingItem = ({
         onPress={disabled ? undefined : onPress}
         disabled={!onPress || disabled}
         accessibilityRole={typeof value === 'boolean' && onValueChange ? 'switch' : 'button'}
+        accessibilityLabel={label}
+        accessibilityState={{
+            ...accessibilityState(undefined, disabled),
+            ...(typeof value === 'boolean' && onValueChange ? { checked: value } : {}),
+        }}
         style={[styles.settingItem, { borderColor: colors.borderSoft }]}
     >
         <View style={styles.settingLeft}>
@@ -290,6 +296,9 @@ const SettingsScreen = ({ navigation }: any) => {
                         activeOpacity={0.85}
                         disabled={isDeletingAccount}
                         onPress={handleDeleteAccount}
+                        accessibilityRole="button"
+                        accessibilityLabel={isDeletingAccount ? 'Deleting account' : 'Delete account'}
+                        accessibilityState={accessibilityState(undefined, isDeletingAccount)}
                         style={[styles.group, styles.deleteRow, { backgroundColor: colors.cardSoft, borderColor: colors.dangerSoft }]}
                     >
                         <View style={styles.settingLeft}>

@@ -16,6 +16,7 @@ import {
     resolvePresenceOverride,
     type PresenceOverrides,
 } from '../utils/chatPresence';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const ChatListScreen = ({ navigation }: any) => {
     const { colors, isDark } = useTheme();
@@ -210,6 +211,9 @@ const ChatListScreen = ({ navigation }: any) => {
                     }}
                     onLongPress={() => enterSelectionMode(item._id)}
                     delayLongPress={300}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Conversation with ${otherUser?.displayName || 'community member'}${hasUnread ? `, ${item.unreadCount} unread messages` : ''}${isSelectionMode ? isSelected ? ', selected' : ', not selected' : ''}`}
+                    accessibilityState={isSelectionMode ? accessibilityState(isSelected) : undefined}
                     activeOpacity={0.7}
                     style={styles.conversationItemWrapper}
                 >
@@ -287,15 +291,35 @@ const ChatListScreen = ({ navigation }: any) => {
             {isSelectionMode ? (
                 <View style={styles.header}>
                     <View style={styles.selectionHeader}>
-                        <TouchableOpacity onPress={exitSelectionMode} style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.borderSoft }]}>
+                        <TouchableOpacity
+                            onPress={exitSelectionMode}
+                            accessibilityRole="button"
+                            accessibilityLabel="Cancel selection"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.borderSoft }]}
+                        >
                             <X color={colors.text} size={24} />
                         </TouchableOpacity>
                         <Text style={[styles.headerTitle, { color: colors.text }]}>{selectedItems.size} Selected</Text>
                         <View style={styles.selectionActions}>
-                            <TouchableOpacity testID="chat-mark-read-button" onPress={handleMarkAsRead} style={styles.actionButton}>
+                            <TouchableOpacity
+                                testID="chat-mark-read-button"
+                                onPress={handleMarkAsRead}
+                                accessibilityRole="button"
+                                accessibilityLabel="Mark selected conversations as read"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                style={styles.actionButton}
+                            >
                                 <CheckCheck size={22} color="#10b981" />
                             </TouchableOpacity>
-                            <TouchableOpacity testID="chat-delete-button" onPress={handleBulkDelete} style={styles.actionButton}>
+                            <TouchableOpacity
+                                testID="chat-delete-button"
+                                onPress={handleBulkDelete}
+                                accessibilityRole="button"
+                                accessibilityLabel="Delete selected conversations"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                style={styles.actionButton}
+                            >
                                 <Trash2 size={22} color="#ef4444" />
                             </TouchableOpacity>
                         </View>
@@ -303,7 +327,13 @@ const ChatListScreen = ({ navigation }: any) => {
                 </View>
             ) : (
                 <Animated.View entering={FadeInDown.delay(100).duration(600).springify()} style={styles.header}>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.borderSoft }]}>
+                    <TouchableOpacity
+                        onPress={() => navigation.goBack()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.borderSoft }]}
+                    >
                         <ArrowLeft color={colors.text} size={24} />
                     </TouchableOpacity>
                     <Text style={[styles.headerTitle, { color: colors.text }]}>Messages</Text>
@@ -317,7 +347,14 @@ const ChatListScreen = ({ navigation }: any) => {
             ) : error && conversations.length === 0 ? (
                 <View style={styles.loadingContainer}>
                     <Text testID="chat-list-error" style={[styles.emptyText, { color: colors.danger, marginBottom: 12 }]}>{error}</Text>
-                    <TouchableOpacity testID="chat-list-retry-button" onPress={fetchConversations} style={styles.retryButton}>
+                    <TouchableOpacity
+                        testID="chat-list-retry-button"
+                        onPress={fetchConversations}
+                        accessibilityRole="button"
+                        accessibilityLabel="Retry loading conversations"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        style={styles.retryButton}
+                    >
                         <Text style={styles.retryButtonText}>Retry</Text>
                     </TouchableOpacity>
                 </View>
@@ -326,7 +363,14 @@ const ChatListScreen = ({ navigation }: any) => {
                     {error && conversations.length > 0 && (
                         <View testID="chat-list-refresh-error" style={styles.refreshErrorBanner}>
                             <Text style={[styles.refreshErrorText, { color: colors.danger }]}>{error}</Text>
-                            <TouchableOpacity testID="chat-list-refresh-retry" onPress={fetchConversations} style={styles.retryButton}>
+                            <TouchableOpacity
+                                testID="chat-list-refresh-retry"
+                                onPress={fetchConversations}
+                                accessibilityRole="button"
+                                accessibilityLabel="Retry refreshing conversations"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                style={styles.retryButton}
+                            >
                                 <Text style={styles.retryButtonText}>Retry</Text>
                             </TouchableOpacity>
                         </View>

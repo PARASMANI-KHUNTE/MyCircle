@@ -4,6 +4,7 @@ import { StackScreenProps } from '@react-navigation/stack';
 
 import { useTheme } from '../context/ThemeContext';
 import { RootStackParamList } from '../navigation/types';
+import { ACCESSIBILITY_HIT_SLOP } from '../utils/accessibility';
 
 type Props = StackScreenProps<RootStackParamList, 'NotFound'>;
 
@@ -21,6 +22,9 @@ const NotFoundScreen = ({ navigation, route }: Props) => {
                 activeOpacity={0.85}
                 onPress={() => navigation.replace('MainTabs')}
                 style={[styles.button, { backgroundColor: colors.primary }]}
+                accessibilityRole="button"
+                accessibilityLabel="Go to Explore"
+                hitSlop={ACCESSIBILITY_HIT_SLOP}
             >
                 <Text style={[styles.buttonText, { color: colors.white }]}>Go to Explore</Text>
             </TouchableOpacity>

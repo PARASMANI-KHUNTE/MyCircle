@@ -40,6 +40,8 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
     const [presenceOverrides, setPresenceOverrides] = useState<PresenceOverrides>({});
     const flatListRef = useRef<FlatList>(null);
     const typingTimeoutRef = useRef<any>(null);
+    const typingContextRef = useRef<{ conversationId?: string; userId?: any; recipientId?: any }>({});
+    const initializationRef = useRef<string | null>(null);
     const messagesPageRef = useRef(0);
     const messagesInFlightRef = useRef(false);
     const messagesSeqRef = useRef(0);
@@ -83,6 +85,13 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
     );
     const otherParticipantId = getParticipantId(otherParticipant);
     const isRecipientOnline = resolvePresenceOverride(otherParticipant, presenceOverrides);
+    const initializationKey = initialConversation?._id
+        ? `conversation:${initialConversation._id}`
+        : conversationId
+            ? `conversation:${conversationId}`
+            : recipient?._id
+                ? `recipient:${recipient._id}:${recipient.postId || ''}`
+                : 'none';
 
     const fetchMessages = useCallback(async (
         targetConversationId = conversation?._id,
@@ -152,7 +161,33 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
         setSuggestions(newSuggestions.slice(0, 3));
     }, []);
 
+    const stopTyping = useCallback(() => {
+        if (typingTimeoutRef.current) {
+            clearTimeout(typingTimeoutRef.current);
+            typingTimeoutRef.current = null;
+        }
+
+        const payload = typingContextRef.current;
+        if (!socket || !payload.conversationId) return;
+        socket.emit('typing_stop', payload);
+    }, [socket]);
+
     useEffect(() => {
+        typingContextRef.current = {
+            conversationId: conversation?._id || conversationId || undefined,
+            userId: currentUserId,
+            recipientId: otherParticipantId,
+        };
+    }, [conversation?._id, conversationId, currentUserId, otherParticipantId]);
+
+    useEffect(() => () => stopTyping(), [stopTyping]);
+
+    useEffect(() => {
+        // Conversation state updates change callback identities. Keying the
+        // initializer prevents a second fetch/read cycle for the same route.
+        if (initializationRef.current === initializationKey) return;
+        initializationRef.current = initializationKey;
+
         const initialize = async () => {
             // A different conversation must not inherit the previous page state.
             messagesSeqRef.current += 1;
@@ -175,7 +210,7 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
         };
 
         void initialize();
-    }, [resolveConversation, fetchMessages, markAsRead, generateSuggestions]);
+    }, [initializationKey, resolveConversation, fetchMessages, markAsRead, generateSuggestions]);
 
     useEffect(() => {
         if (!conversation?._id || !socket) return;
@@ -258,24 +293,20 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
 
     const handleInputChange = (text: string) => {
         setNewMessage(text);
-        if (!socket) return;
+        if (!socket || !conversation?._id) return;
 
-        // Typing indicator logic
+        const payload = {
+            conversationId: conversation._id,
+            userId: currentUserId,
+            recipientId: otherParticipantId,
+        };
+        typingContextRef.current = payload;
+
         if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-        else {
-            socket.emit('typing_start', {
-                conversationId: conversation?._id,
-                userId: user?._id,
-                recipientId: otherParticipant?._id
-            });
-        }
+        else socket.emit('typing_start', payload);
 
         typingTimeoutRef.current = setTimeout(() => {
-            socket.emit('typing_stop', {
-                conversationId: conversation?._id,
-                userId: user?._id,
-                recipientId: otherParticipant?._id
-            });
+            socket.emit('typing_stop', payload);
             typingTimeoutRef.current = null;
         }, 1500);
     };
@@ -283,6 +314,7 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
     const handleSend = async () => {
         if (!newMessage.trim() || !otherParticipantId) return;
 
+        stopTyping();
         const msgText = newMessage.trim();
         setNewMessage('');
         setSuggestions([]);
@@ -487,7 +519,8 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
             </View>
 
             <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                testID="chat-keyboard-avoiding-view"
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={{ flex: 1 }}
                 keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
             >
@@ -575,6 +608,7 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
                     <View style={styles.inputContainer}>
                         <View style={styles.inputInner}>
                             <TextInput
+                                testID="chat-message-input"
                                 style={styles.textInput}
                                 placeholder="Type a message..."
                                 placeholderTextColor="#64748b"
@@ -583,6 +617,7 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
                                 multiline
                             />
                             <TouchableOpacity
+                                testID="chat-send-button"
                                 onPress={handleSend}
                                 disabled={!newMessage.trim()}
                                 style={[styles.sendButton, !newMessage.trim() && { opacity: 0.5 }]}

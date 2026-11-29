@@ -25,6 +25,7 @@ const ChatListScreen = ({ navigation }: any) => {
         items: conversations,
         loading,
         loadingMore,
+        refreshing,
         error,
         hasMore,
         refresh: fetchConversations,
@@ -120,6 +121,8 @@ const ChatListScreen = ({ navigation }: any) => {
     };
 
     const handleBulkDelete = () => {
+        if (selectedItems.size === 0) return;
+
         Alert.alert(
             "Delete Conversations",
             `Delete ${selectedItems.size} conversation${selectedItems.size > 1 ? 's' : ''}?`,
@@ -162,15 +165,29 @@ const ChatListScreen = ({ navigation }: any) => {
     };
 
     const handleMarkAsRead = async () => {
-        try {
-            await Promise.all(
-                Array.from(selectedItems).map(id => api.put(`/chat/read/${id}`))
+        const ids = Array.from(selectedItems);
+        if (ids.length === 0) return;
+
+        const results = await Promise.allSettled(
+            ids.map(id => api.put(`/chat/read/${id}`))
+        );
+        const failedIds = results
+            .map((result, index) => result.status === 'rejected' ? ids[index] : null)
+            .filter((id): id is string => Boolean(id));
+
+        await fetchConversations();
+
+        if (failedIds.length > 0) {
+            setSelectedItems(new Set(failedIds));
+            setIsSelectionMode(true);
+            Alert.alert(
+                'Partial Update',
+                `${ids.length - failedIds.length} marked as read. ${failedIds.length} could not be updated and are still selected.`
             );
-            fetchConversations();
-            exitSelectionMode();
-        } catch (err) {
-            console.error('Failed to mark as read:', err);
+            return;
         }
+
+        exitSelectionMode();
     };
 
     const renderItem = ({ item, index }: { item: any, index: number }) => {
@@ -275,10 +292,10 @@ const ChatListScreen = ({ navigation }: any) => {
                         </TouchableOpacity>
                         <Text style={[styles.headerTitle, { color: colors.text }]}>{selectedItems.size} Selected</Text>
                         <View style={styles.selectionActions}>
-                            <TouchableOpacity onPress={handleMarkAsRead} style={styles.actionButton}>
+                            <TouchableOpacity testID="chat-mark-read-button" onPress={handleMarkAsRead} style={styles.actionButton}>
                                 <CheckCheck size={22} color="#10b981" />
                             </TouchableOpacity>
-                            <TouchableOpacity onPress={handleBulkDelete} style={styles.actionButton}>
+                            <TouchableOpacity testID="chat-delete-button" onPress={handleBulkDelete} style={styles.actionButton}>
                                 <Trash2 size={22} color="#ef4444" />
                             </TouchableOpacity>
                         </View>
@@ -293,49 +310,59 @@ const ChatListScreen = ({ navigation }: any) => {
                 </Animated.View>
             )}
 
-            {loading ? (
+            {loading && conversations.length === 0 ? (
                 <View style={styles.loadingContainer}>
                     <ActivityIndicator color={colors.primary} size="large" />
                 </View>
             ) : error && conversations.length === 0 ? (
                 <View style={styles.loadingContainer}>
-                    <Text style={[styles.emptyText, { color: colors.danger, marginBottom: 12 }]}>{error}</Text>
-                    <TouchableOpacity onPress={fetchConversations} style={styles.retryButton}>
+                    <Text testID="chat-list-error" style={[styles.emptyText, { color: colors.danger, marginBottom: 12 }]}>{error}</Text>
+                    <TouchableOpacity testID="chat-list-retry-button" onPress={fetchConversations} style={styles.retryButton}>
                         <Text style={styles.retryButtonText}>Retry</Text>
                     </TouchableOpacity>
                 </View>
             ) : (
-                <FlatList
-                    data={conversations}
-                    keyExtractor={item => (item as any)._id}
-                    renderItem={renderItem}
-                    contentContainerStyle={styles.listContent}
-                    showsVerticalScrollIndicator={false}
-                    refreshControl={
-                        <RefreshControl refreshing={loading} onRefresh={fetchConversations} tintColor={colors.primary} />
-                    }
-                    onEndReached={() => {
-                        if (hasMore && !loadingMore && !error) void loadMore();
-                    }}
-                    onEndReachedThreshold={0.5}
-                    ListFooterComponent={
-                        <PaginationFooter
-                            loading={loadingMore}
-                            error={conversations.length > 0 ? error : null}
-                            hasMore={hasMore}
-                            showEnd={conversations.length > 0}
-                            onRetry={() => void loadMore()}
-                        />
-                    }
-                    ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <View style={[styles.emptyIconWrapper, { backgroundColor: colors.primary + '1a' }]}>
-                                <MessageCircle size={48} color={colors.primary} />
-                            </View>
-                            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No conversations yet.</Text>
+                <React.Fragment>
+                    {error && conversations.length > 0 && (
+                        <View testID="chat-list-refresh-error" style={styles.refreshErrorBanner}>
+                            <Text style={[styles.refreshErrorText, { color: colors.danger }]}>{error}</Text>
+                            <TouchableOpacity testID="chat-list-refresh-retry" onPress={fetchConversations} style={styles.retryButton}>
+                                <Text style={styles.retryButtonText}>Retry</Text>
+                            </TouchableOpacity>
                         </View>
-                    }
-                />
+                    )}
+                    <FlatList
+                        data={conversations}
+                        keyExtractor={item => (item as any)._id}
+                        renderItem={renderItem}
+                        contentContainerStyle={styles.listContent}
+                        showsVerticalScrollIndicator={false}
+                        refreshControl={
+                            <RefreshControl refreshing={refreshing} onRefresh={fetchConversations} tintColor={colors.primary} />
+                        }
+                        onEndReached={() => {
+                            if (hasMore && !loadingMore && !error) void loadMore();
+                        }}
+                        onEndReachedThreshold={0.5}
+                        ListFooterComponent={
+                            <PaginationFooter
+                                loading={loadingMore}
+                                error={conversations.length > 0 ? error : null}
+                                hasMore={hasMore}
+                                showEnd={conversations.length > 0}
+                                onRetry={() => void loadMore()}
+                            />
+                        }
+                        ListEmptyComponent={
+                            <View style={styles.emptyContainer}>
+                                <View style={[styles.emptyIconWrapper, { backgroundColor: colors.primary + '1a' }]}>
+                                    <MessageCircle size={48} color={colors.primary} />
+                                </View>
+                                <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No conversations yet.</Text>
+                            </View>
+                        }
+                    />
+                </React.Fragment>
             )}
         </SafeAreaView>
     );
@@ -492,6 +519,24 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
+    },
+    refreshErrorBanner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        marginHorizontal: 16,
+        marginTop: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: '#ef444444',
+    },
+    refreshErrorText: {
+        flex: 1,
+        fontSize: 13,
+        fontWeight: '600',
     },
     retryButton: {
         paddingHorizontal: 16,

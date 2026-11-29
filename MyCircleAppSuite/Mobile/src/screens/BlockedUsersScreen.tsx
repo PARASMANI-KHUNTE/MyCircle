@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Alert } from '../utils/alert';
 import { UserX } from 'lucide-react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -9,27 +9,35 @@ import ScreenHeader from '../components/layout/ScreenHeader';
 import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
 import { getAvatarUrl } from '../utils/avatar';
+import { formatErrorMessage } from '../utils/errorMessage';
 
 const BlockedUsersScreen = ({ navigation }: any) => {
     const { colors } = useTheme();
     const [blockedUsers, setBlockedUsers] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const fetchBlockedUsers = useCallback(async () => {
+        setRefreshing(true);
+        setError(null);
+
+        try {
+            const res = await api.get('/user/blocked');
+            setBlockedUsers(Array.isArray(res.data) ? res.data : []);
+        } catch (err) {
+            const message = formatErrorMessage(err, 'Failed to load blocked users');
+            setError(message);
+            Alert.alert('Error', message);
+        } finally {
+            setLoading(false);
+            setRefreshing(false);
+        }
+    }, []);
 
     useEffect(() => {
         void fetchBlockedUsers();
-    }, []);
-
-    const fetchBlockedUsers = async () => {
-        try {
-            const res = await api.get('/user/blocked');
-            setBlockedUsers(res.data);
-        } catch (err) {
-            console.error(err);
-            Alert.alert('Error', 'Failed to load blocked users');
-        } finally {
-            setLoading(false);
-        }
-    };
+    }, [fetchBlockedUsers]);
 
     const handleUnblock = async (userId: string, displayName: string) => {
         Alert.alert('Unblock User', `Unblock ${displayName}? They will be able to message you again.`, [
@@ -76,27 +84,62 @@ const BlockedUsersScreen = ({ navigation }: any) => {
                 <ScreenHeader title="Blocked Users" onBack={() => navigation.goBack()} />
             </Animated.View>
 
-            {loading ? (
+            {loading && blockedUsers.length === 0 ? (
                 <View style={styles.loadingContainer}>
                     <ActivityIndicator size="large" color={colors.primary} />
                 </View>
-            ) : blockedUsers.length === 0 ? (
+            ) : error && blockedUsers.length === 0 ? (
                 <View style={styles.emptyContainer}>
-                    <View style={[styles.emptyIconWrapper, { backgroundColor: colors.primarySoft }]}>
-                        <UserX size={48} color={colors.primary} />
+                    <View style={[styles.emptyIconWrapper, { backgroundColor: colors.dangerSoft }]}>
+                        <UserX size={48} color={colors.danger} />
                     </View>
-                    <Text style={[styles.emptyTitle, { color: colors.text }]}>No Blocked Users</Text>
-                    <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                        Users you block will appear here. You can unblock them anytime.
+                    <Text testID="blocked-users-error" style={[styles.emptyTitle, { color: colors.danger }]}>
+                        {error}
                     </Text>
+                    <TouchableOpacity
+                        testID="blocked-users-retry-button"
+                        onPress={fetchBlockedUsers}
+                        style={[styles.retryButton, { backgroundColor: colors.primary }]}
+                    >
+                        <Text style={styles.retryButtonText}>Retry</Text>
+                    </TouchableOpacity>
                 </View>
             ) : (
-                <FlatList
-                    data={blockedUsers}
-                    keyExtractor={(item) => item._id}
-                    renderItem={renderItem}
-                    contentContainerStyle={styles.list}
-                />
+                <React.Fragment>
+                    {error && blockedUsers.length > 0 && (
+                        <View testID="blocked-users-refresh-error" style={styles.refreshErrorBanner}>
+                            <Text style={[styles.refreshErrorText, { color: colors.danger }]}>{error}</Text>
+                            <TouchableOpacity
+                                testID="blocked-users-refresh-retry"
+                                onPress={fetchBlockedUsers}
+                                style={[styles.retryButton, { backgroundColor: colors.primary }]}
+                            >
+                                <Text style={styles.retryButtonText}>Retry</Text>
+                            </TouchableOpacity>
+                        </View>
+                    )}
+                    {blockedUsers.length === 0 ? (
+                        <View style={styles.emptyContainer}>
+                            <View style={[styles.emptyIconWrapper, { backgroundColor: colors.primarySoft }]}>
+                                <UserX size={48} color={colors.primary} />
+                            </View>
+                            <Text style={[styles.emptyTitle, { color: colors.text }]}>No Blocked Users</Text>
+                            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                                Users you block will appear here. You can unblock them anytime.
+                            </Text>
+                        </View>
+                    ) : (
+                        <FlatList
+                            data={blockedUsers}
+                            keyExtractor={(item) => item._id}
+                            renderItem={renderItem}
+                            contentContainerStyle={styles.list}
+                            refreshControl={
+                                <RefreshControl refreshing={refreshing} onRefresh={fetchBlockedUsers} tintColor={colors.primary} />
+                            }
+                        />
+                    )}
+                </React.Fragment>
             )}
         </AppScreen>
     );
@@ -107,6 +150,34 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
+    },
+    retryButton: {
+        marginTop: 16,
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        borderRadius: 10,
+    },
+    retryButtonText: {
+        color: '#ffffff',
+        fontWeight: '700',
+    },
+    refreshErrorBanner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        margin: 16,
+        marginBottom: 0,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: '#ef444444',
+    },
+    refreshErrorText: {
+        flex: 1,
+        fontSize: 13,
+        fontWeight: '600',
     },
     emptyContainer: {
         flex: 1,

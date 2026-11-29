@@ -106,6 +106,30 @@ describe('usePagedList', () => {
         await ReactTestRenderer.act(async () => renderer.unmount());
     });
 
+    it('exposes a refreshing state that starts and ends with a pull-to-refresh', async () => {
+        let resolveRequest!: (value: any) => void;
+        (api.get as jest.Mock).mockReturnValueOnce(new Promise((resolve) => {
+            resolveRequest = resolve;
+        }));
+
+        const renderer = await render();
+        let pending!: Promise<void>;
+        await ReactTestRenderer.act(async () => {
+            pending = latest.refresh();
+        });
+        expect(latest.refreshing).toBe(true);
+
+        await ReactTestRenderer.act(async () => {
+            resolveRequest({ data: [{ _id: 'a' }], headers: { 'x-has-more': 'false' } });
+            await pending;
+            await flush();
+        });
+        expect(latest.refreshing).toBe(false);
+        expect(latest.items).toHaveLength(1);
+
+        await ReactTestRenderer.act(async () => renderer.unmount());
+    });
+
     it('exposes a load-more error separately from an empty initial error', async () => {
         (api.get as jest.Mock)
             .mockResolvedValueOnce({ data: [{ _id: 'a' }], headers: { 'x-has-more': 'true' } })

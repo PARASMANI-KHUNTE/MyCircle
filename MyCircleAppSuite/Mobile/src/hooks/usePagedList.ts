@@ -27,6 +27,7 @@ export const usePagedList = <T extends { _id?: string }>({
     const [items, setItems] = useState<T[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [hasMore, setHasMore] = useState(false);
     const [total, setTotal] = useState<number | null>(null);
@@ -52,7 +53,10 @@ export const usePagedList = <T extends { _id?: string }>({
         const seq = ++seqRef.current;
         inFlightRef.current = true;
         if (append) setLoadingMore(true);
-        else setLoading(true);
+        else {
+            setLoading(true);
+            setRefreshing(true);
+        }
         setError(null);
 
         try {
@@ -95,6 +99,7 @@ export const usePagedList = <T extends { _id?: string }>({
             if (seq === seqRef.current) {
                 setLoading(false);
                 setLoadingMore(false);
+                setRefreshing(false);
                 inFlightRef.current = false;
             }
         }
@@ -115,6 +120,7 @@ export const usePagedList = <T extends { _id?: string }>({
         setItems,
         loading,
         loadingMore,
+        refreshing,
         error,
         hasMore,
         total,

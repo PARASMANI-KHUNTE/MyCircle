@@ -8,6 +8,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { buildContactPhone, parseContactPhone, resolveAvatarUri } from '../utils/profileData';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const EditProfileScreen = ({ navigation }: any) => {
     const auth = useAuth() as any;
@@ -122,7 +123,13 @@ const EditProfileScreen = ({ navigation }: any) => {
         <SafeAreaView style={styles.container}>
             <View style={styles.loadErrorContainer}>
                 <Text style={styles.loadErrorText}>{loadError}</Text>
-                <TouchableOpacity style={styles.retryButton} onPress={fetchProfile}>
+                <TouchableOpacity
+                    style={styles.retryButton}
+                    onPress={fetchProfile}
+                    accessibilityRole="button"
+                    accessibilityLabel="Retry loading profile"
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                >
                     <Text style={styles.retryButtonText}>Retry</Text>
                 </TouchableOpacity>
             </View>
@@ -143,7 +150,13 @@ const EditProfileScreen = ({ navigation }: any) => {
             {/* Header */}
             <Animated.View entering={FadeInDown.delay(100).duration(600).springify()} style={styles.header}>
                 <View style={styles.headerLeft}>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+                    <TouchableOpacity
+                        onPress={() => navigation.goBack()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        style={styles.backButton}
+                    >
                         <ArrowLeft size={24} color="#ffffff" />
                     </TouchableOpacity>
                     <Text style={styles.headerTitleMain}>Edit Profile</Text>
@@ -151,6 +164,10 @@ const EditProfileScreen = ({ navigation }: any) => {
                 <TouchableOpacity
                     onPress={handleSave}
                     disabled={saving || !!loadError}
+                    accessibilityRole="button"
+                    accessibilityLabel="Save profile"
+                    accessibilityState={accessibilityState(undefined, saving || !!loadError)}
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                     style={styles.saveButton}
                 >
                     {saving ? (
@@ -177,7 +194,13 @@ const EditProfileScreen = ({ navigation }: any) => {
                                 style={styles.avatarImage}
                             />
                         </View>
-                        <TouchableOpacity style={styles.cameraButton} onPress={pickImage}>
+                        <TouchableOpacity
+                            style={styles.cameraButton}
+                            onPress={pickImage}
+                            accessibilityRole="button"
+                            accessibilityLabel="Change profile photo"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        >
                             <Camera size={20} color="#ffffff" />
                         </TouchableOpacity>
                     </View>

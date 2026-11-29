@@ -7,6 +7,7 @@ import { Alert } from '../utils/alert';
 import { useTheme } from '../context/ThemeContext';
 import { submitSupportRequest } from '../services/supportService';
 import { SupportSubjectType, SupportType } from '../utils/supportSubmission';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const TYPES: SupportType[] = ['report', 'help', 'feedback'];
 const CATEGORIES = ['spam', 'harassment', 'scam', 'impersonation', 'hate_speech', 'nudity', 'violence', 'other'];
@@ -77,6 +78,10 @@ const SupportScreen = ({ navigation, route }: any) => {
                                     key={option}
                                     testID={`support-type-${option}`}
                                     disabled={locked}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`${option} request type`}
+                                    accessibilityState={accessibilityState(type === option, locked)}
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                                     style={[
                                         styles.typeButton,
                                         {
@@ -87,7 +92,11 @@ const SupportScreen = ({ navigation, route }: any) => {
                                     ]}
                                     onPress={() => setType(option)}
                                 >
-                                    <Text style={{ color: type === option ? colors.white : colors.text, fontWeight: '600', textTransform: 'capitalize' }}>
+                                    <Text style={{
+                                        color: type === option ? colors.white : colors.text,
+                                        fontWeight: type === option ? '800' : '600',
+                                        textTransform: 'capitalize',
+                                    }}>
                                         {option}
                                     </Text>
                                 </TouchableOpacity>
@@ -123,12 +132,20 @@ const SupportScreen = ({ navigation, route }: any) => {
                                     <TouchableOpacity
                                         key={option}
                                         onPress={() => setCategory(option)}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`${option.replace('_', ' ')} category`}
+                                        accessibilityState={accessibilityState(category === option)}
+                                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                                         style={[
                                             styles.categoryChip,
                                             { borderColor: colors.borderSoft, backgroundColor: category === option ? colors.primary : colors.cardSoft },
                                         ]}
                                     >
-                                        <Text style={{ color: category === option ? colors.white : colors.text, fontSize: 12 }}>
+                                        <Text style={{
+                                            color: category === option ? colors.white : colors.text,
+                                            fontSize: 12,
+                                            fontWeight: category === option ? '800' : '400',
+                                        }}>
                                             {option.replace('_', ' ')}
                                         </Text>
                                     </TouchableOpacity>
@@ -144,6 +161,9 @@ const SupportScreen = ({ navigation, route }: any) => {
                         style={[styles.submitButton, { backgroundColor: colors.primary, opacity: sending ? 0.6 : 1 }]}
                         onPress={submit}
                         disabled={sending}
+                        accessibilityRole="button"
+                        accessibilityLabel="Submit support request"
+                        accessibilityState={accessibilityState(undefined, sending)}
                     >
                         <Text style={{ color: colors.white, fontWeight: '700' }}>{sending ? 'Submitting…' : 'Submit'}</Text>
                     </TouchableOpacity>

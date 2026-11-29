@@ -76,6 +76,17 @@ describe('SettingsScreen', () => {
         expect(textContains('Dark Mode')).toBe(true);
         expect(textContains('Forgot Password?')).toBe(false);
 
+        const darkModeRow = tree.root.findAllByType(TouchableOpacity)
+            .find((node) => node.props.accessibilityLabel === 'Dark Mode')!;
+        expect(darkModeRow.props.accessibilityRole).toBe('switch');
+        expect(darkModeRow.props.accessibilityState).toEqual({ checked: false, disabled: false });
+
+        const updateRow = tree.root.findAllByType(TouchableOpacity)
+            .find((node) => node.props.testID === 'settings-update-row')!;
+        expect(updateRow.props.accessibilityRole).toBe('button');
+        expect(updateRow.props.accessibilityLabel).toBe('Check for Updates');
+        expect(updateRow.props.accessibilityState).toEqual({ disabled: false });
+
         const version = tree.root.findByProps({ testID: 'settings-version' });
         expect(version.props.children.join('')).toBe(`MyCircle v${appConfig.expo.version}`);
 
@@ -105,6 +116,9 @@ describe('SettingsScreen', () => {
             .toBe('Check for Updates');
         expect(tree.root.findByProps({ testID: 'settings-update-status' }).props.children)
             .toBe('Checking for updates...');
+        expect(tree.root.findAllByType(TouchableOpacity)
+            .find((node) => node.props.testID === 'settings-update-row')!
+            .props.accessibilityState).toEqual({ disabled: true });
 
         await ReactTestRenderer.act(async () => {
             resolveCheck({

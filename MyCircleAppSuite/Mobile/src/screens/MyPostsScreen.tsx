@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { usePagedList } from '../hooks/usePagedList';
 import PaginationFooter from '../components/ui/PaginationFooter';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const MyPostsScreen = ({ navigation }: any) => {
     const { colors } = useTheme();
@@ -111,6 +112,9 @@ const MyPostsScreen = ({ navigation }: any) => {
                 <View style={styles.actionGroup}>
                     <TouchableOpacity
                         onPress={() => handleShowAnalytics(item)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`View stats for ${item.title}`}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                         style={[styles.actionButton, styles.analyticsButton]}
                     >
                         <BarChart2 size={14} color="#8b5cf6" />
@@ -121,6 +125,9 @@ const MyPostsScreen = ({ navigation }: any) => {
                         <>
                             <TouchableOpacity
                                 onPress={() => handleStatusChange(item._id, 'inactive')}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Disable post ${item.title}`}
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                                 style={[styles.actionButton, styles.inactiveButton]}
                             >
                                 <EyeOff size={14} color="#eab308" />
@@ -130,6 +137,11 @@ const MyPostsScreen = ({ navigation }: any) => {
                     ) : (
                         <TouchableOpacity
                             onPress={() => handleStatusChange(item._id, 'active')}
+                            accessibilityRole="button"
+                            accessibilityLabel={item.status === 'sold'
+                                ? `Relist post ${item.title}`
+                                : `Enable post ${item.title}`}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={[styles.actionButton, styles.activeButton]}
                         >
                             <Eye size={14} color="#22c55e" />
@@ -140,6 +152,9 @@ const MyPostsScreen = ({ navigation }: any) => {
 
                 <TouchableOpacity
                     onPress={() => handleDelete(item._id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete post ${item.title}`}
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                     style={[styles.actionButton, styles.deleteButton]}
                 >
                     <Trash size={14} color="#ef4444" />
@@ -153,7 +168,13 @@ const MyPostsScreen = ({ navigation }: any) => {
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
             <View style={styles.innerContainer}>
                 <View style={styles.header}>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.backButton, { backgroundColor: colors.card }]}>
+                    <TouchableOpacity
+                        onPress={() => navigation.goBack()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        style={[styles.backButton, { backgroundColor: colors.card }]}
+                    >
                         <ArrowLeft size={20} color={colors.text} />
                     </TouchableOpacity>
                     <Text style={[styles.headerTitle, { color: colors.text }]}>My Posts</Text>
@@ -164,6 +185,10 @@ const MyPostsScreen = ({ navigation }: any) => {
                         <TouchableOpacity
                             key={f}
                             onPress={() => setFilter(f)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Show ${f} posts`}
+                            accessibilityState={accessibilityState(filter === f)}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={[
                                 styles.filterItem,
                                 filter === f
@@ -174,8 +199,8 @@ const MyPostsScreen = ({ navigation }: any) => {
                             <Text style={[
                                 styles.filterText,
                                 filter === f
-                                    ? [styles.activeFilterText, { color: '#ffffff' }]
-                                    : [styles.inactiveFilterText, { color: colors.textSecondary }]
+                                    ? [styles.activeFilterText, { color: '#ffffff', fontWeight: '900' }]
+                                    : [styles.inactiveFilterText, { color: colors.textSecondary, fontWeight: '600' }]
                             ]}>{f}</Text>
                         </TouchableOpacity>
                     ))}
@@ -188,7 +213,13 @@ const MyPostsScreen = ({ navigation }: any) => {
                 ) : error && posts.length === 0 ? (
                     <View style={styles.loadingContainer}>
                         <Text style={[styles.emptyText, { color: colors.danger, marginBottom: 12 }]}>{error}</Text>
-                        <TouchableOpacity onPress={fetchMyPosts} style={styles.retryButton}>
+                        <TouchableOpacity
+                            onPress={fetchMyPosts}
+                            accessibilityRole="button"
+                            accessibilityLabel="Retry loading posts"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            style={styles.retryButton}
+                        >
                             <Text style={styles.retryButtonText}>Retry</Text>
                         </TouchableOpacity>
                     </View>
@@ -235,7 +266,12 @@ const MyPostsScreen = ({ navigation }: any) => {
                     <Pressable style={[styles.modalContent, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={(e) => e.stopPropagation()}>
                         <View style={styles.modalHeader}>
                             <Text style={[styles.modalTitle, { color: colors.text }]} numberOfLines={1}>{currentPostTitle}</Text>
-                            <TouchableOpacity onPress={() => setShowAnalytics(false)}>
+                            <TouchableOpacity
+                                onPress={() => setShowAnalytics(false)}
+                                accessibilityRole="button"
+                                accessibilityLabel="Close analytics"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            >
                                 <X size={20} color={colors.textSecondary} />
                             </TouchableOpacity>
                         </View>
@@ -276,6 +312,8 @@ const MyPostsScreen = ({ navigation }: any) => {
                         <TouchableOpacity
                             style={[styles.closeModalButton, { backgroundColor: colors.text }]}
                             onPress={() => setShowAnalytics(false)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Close analytics"
                         >
                             <Text style={[styles.closeModalButtonText, { color: colors.background }]}>Close Analytics</Text>
                         </TouchableOpacity>

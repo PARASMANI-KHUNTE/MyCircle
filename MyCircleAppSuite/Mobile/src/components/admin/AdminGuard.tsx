@@ -6,6 +6,7 @@ import ScreenHeader from '../layout/ScreenHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { isAdminUser } from '../../utils/adminAccess';
+import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
 
 type AdminGuardProps = {
     navigation: any;
@@ -37,6 +38,9 @@ const AdminGuard = ({ navigation, children }: AdminGuardProps) => {
                     </Text>
                     <TouchableOpacity
                         onPress={goBack}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                         style={{ marginTop: 20, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 999, backgroundColor: colors.primary }}
                     >
                         <Text style={{ color: colors.white, fontWeight: '700' }}>Go back</Text>

@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
 import { Alert } from '../utils/alert';
+import { ACCESSIBILITY_HIT_SLOP } from '../utils/accessibility';
 
 const LandingScreen = ({ navigation }: any) => {
     const { colors } = useTheme();
@@ -149,6 +150,8 @@ const LandingScreen = ({ navigation }: any) => {
                         onPress={() => navigation.navigate('Register')}
                         activeOpacity={0.88}
                         style={[styles.primaryButton, { backgroundColor: colors.primary }]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Get started"
                     >
                         <Text style={[styles.primaryButtonText, { color: colors.white }]}>Get Started</Text>
                         <ArrowRight size={20} color={colors.white} style={styles.arrowIcon} />
@@ -169,6 +172,9 @@ const LandingScreen = ({ navigation }: any) => {
                             googleLoading && styles.disabled,
                         ]}
                         disabled={googleLoading}
+                        accessibilityRole="button"
+                        accessibilityLabel="Continue with Google"
+                        accessibilityState={{ disabled: googleLoading, busy: googleLoading }}
                     >
                         {googleLoading ? (
                             <ActivityIndicator size="small" color={colors.primary} />
@@ -186,7 +192,12 @@ const LandingScreen = ({ navigation }: any) => {
 
                     <View style={styles.signInRow}>
                         <Text style={[styles.signInLabel, { color: colors.textSecondary }]}>Already have an account?</Text>
-                        <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+                        <TouchableOpacity
+                            onPress={() => navigation.navigate('Login')}
+                            accessibilityRole="link"
+                            accessibilityLabel="Sign in"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        >
                             <Text style={[styles.signInLink, { color: colors.primary }]}>Sign In</Text>
                         </TouchableOpacity>
                     </View>

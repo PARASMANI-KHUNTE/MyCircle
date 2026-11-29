@@ -9,6 +9,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAdminGate } from '../../hooks/useAdminGate';
 import { getAdminOverview } from '../../services/adminService';
 import { formatErrorMessage } from '../../utils/errorMessage';
+import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
 
 const cards = [
     { key: 'users', label: 'Users' },
@@ -67,6 +68,8 @@ const AdminDashboardScreen = ({ navigation }: any) => {
                             <TouchableOpacity
                                 style={[styles.retry, { backgroundColor: colors.primary }]}
                                 onPress={retry}
+                                accessibilityRole="button"
+                                accessibilityLabel="Retry loading admin overview"
                             >
                                 <Text style={[styles.retryText, { color: colors.white }]}>Retry</Text>
                             </TouchableOpacity>
@@ -90,6 +93,9 @@ const AdminDashboardScreen = ({ navigation }: any) => {
                             key={link.target}
                             style={[styles.link, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft }]}
                             onPress={() => navigation.navigate(link.target)}
+                            accessibilityRole="link"
+                            accessibilityLabel={`Open ${link.label}`}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                         >
                             <Text style={[styles.linkText, { color: colors.text }]}>{link.label}</Text>
                             <Text style={{ color: colors.primary, fontSize: 20 }}>›</Text>

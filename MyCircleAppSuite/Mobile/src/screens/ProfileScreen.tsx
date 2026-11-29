@@ -15,6 +15,7 @@ import { usePagedList } from '../hooks/usePagedList';
 import { invalidatePosts } from '../hooks/usePosts';
 import { formatRating, normalizeProfileStats, resolveAvatarUri, type ProfileViewStats } from '../utils/profileData';
 import PaginationFooter from '../components/ui/PaginationFooter';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 
 const ProfileScreen = ({ navigation, route }: any) => {
@@ -308,17 +309,35 @@ const ProfileScreen = ({ navigation, route }: any) => {
             {/* Header */}
             <Animated.View entering={FadeInDown.delay(100).duration(600).springify()} style={styles.header}>
                 <View style={styles.headerContent}>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.borderSoft }]}>
+                    <TouchableOpacity
+                        onPress={() => navigation.goBack()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.borderSoft }]}
+                    >
                         <ArrowLeft size={24} color={colors.text} />
                     </TouchableOpacity>
                     <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
                     <View style={styles.headerRight}>
                         {isOwnProfile && (
                             <>
-                                <TouchableOpacity onPress={() => navigation.navigate('EditProfile')} style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.borderSoft }]}>
+                                <TouchableOpacity
+                                    onPress={() => navigation.navigate('EditProfile')}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Edit profile"
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                    style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.borderSoft }]}
+                                >
                                     <Edit size={20} color={colors.text} />
                                 </TouchableOpacity>
-                                <TouchableOpacity onPress={handleLogout} style={[styles.iconButton, { marginLeft: 8, backgroundColor: colors.card, borderColor: 'rgba(239, 68, 68, 0.5)' }]}>
+                                <TouchableOpacity
+                                    onPress={handleLogout}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Log out"
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                    style={[styles.iconButton, { marginLeft: 8, backgroundColor: colors.card, borderColor: 'rgba(239, 68, 68, 0.5)' }]}
+                                >
                                     <LogOut size={20} color="#ef4444" />
                                 </TouchableOpacity>
                             </>
@@ -401,11 +420,25 @@ const ProfileScreen = ({ navigation, route }: any) => {
                         <Text style={[styles.sectionTitle, { color: colors.text }]}>My Posts</Text>
                         {isOwnProfile && (
                             <View style={styles.viewModeToggle}>
-                                <TouchableOpacity onPress={() => setViewMode('list')} style={[styles.viewModeBtn, viewMode === 'list' && { backgroundColor: '#af25f4' }]}>
-                                    <Text style={{ color: viewMode === 'list' ? '#fff' : '#94a3b8', fontSize: 10 }}>LIST</Text>
+                                <TouchableOpacity
+                                    onPress={() => setViewMode('list')}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="List view"
+                                    accessibilityState={accessibilityState(viewMode === 'list')}
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                    style={[styles.viewModeBtn, viewMode === 'list' && { backgroundColor: '#af25f4', borderWidth: 2 }]}
+                                >
+                                    <Text style={{ color: viewMode === 'list' ? '#fff' : '#94a3b8', fontSize: 10, fontWeight: viewMode === 'list' ? '800' : '600' }}>LIST</Text>
                                 </TouchableOpacity>
-                                <TouchableOpacity onPress={() => setViewMode('grid')} style={[styles.viewModeBtn, viewMode === 'grid' && { backgroundColor: '#af25f4' }]}>
-                                    <Text style={{ color: viewMode === 'grid' ? '#fff' : '#94a3b8', fontSize: 10 }}>GRID</Text>
+                                <TouchableOpacity
+                                    onPress={() => setViewMode('grid')}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Grid view"
+                                    accessibilityState={accessibilityState(viewMode === 'grid')}
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                    style={[styles.viewModeBtn, viewMode === 'grid' && { backgroundColor: '#af25f4', borderWidth: 2 }]}
+                                >
+                                    <Text style={{ color: viewMode === 'grid' ? '#fff' : '#94a3b8', fontSize: 10, fontWeight: viewMode === 'grid' ? '800' : '600' }}>GRID</Text>
                                 </TouchableOpacity>
                             </View>
                         )}
@@ -421,6 +454,8 @@ const ProfileScreen = ({ navigation, route }: any) => {
                                     {viewMode === 'grid' ? (
                                         <TouchableOpacity
                                             onPress={() => navigation.navigate('PostDetails', { id: post._id })}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`Open post ${post.title}`}
                                             style={[styles.gridCard, { borderColor: getTypeColor(post.type) }]}
                                         >
                                             {getPostImage(post) ? (
@@ -455,6 +490,8 @@ const ProfileScreen = ({ navigation, route }: any) => {
                                             <TouchableOpacity
                                                 style={styles.listNavigationArea}
                                                 onPress={() => navigation.navigate('PostDetails', { id: post._id })}
+                                                accessibilityRole="button"
+                                                accessibilityLabel={`Open post ${post.title}`}
                                             >
                                                 {getPostImage(post) ? (
                                                     <Image source={{ uri: getPostImage(post)! }} style={styles.listImage} />
@@ -475,7 +512,13 @@ const ProfileScreen = ({ navigation, route }: any) => {
                                                 </View>
                                             </TouchableOpacity>
                                             <View style={styles.listActionArea}>
-                                                <TouchableOpacity onPress={() => handleDeletePost(post._id)} style={styles.listActionBtn}>
+                                                <TouchableOpacity
+                                                    onPress={() => handleDeletePost(post._id)}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel={`Delete post ${post.title}`}
+                                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                                    style={styles.listActionBtn}
+                                                >
                                                     <Trash2 size={16} color="#ef4444" />
                                                 </TouchableOpacity>
                                             </View>
@@ -506,6 +549,8 @@ const ProfileScreen = ({ navigation, route }: any) => {
                         <View style={styles.buttonRow}>
                             <TouchableOpacity
                                 onPress={handleMessageUser}
+                                accessibilityRole="button"
+                                accessibilityLabel="Request via post"
                                 style={styles.messageBtn}
                             >
                                 <MessageCircle size={20} color="#ffffff" style={{ marginRight: 10 }} />
@@ -514,6 +559,8 @@ const ProfileScreen = ({ navigation, route }: any) => {
 
                             <TouchableOpacity
                                 onPress={handleBlock}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Block ${user.displayName || 'user'}`}
                                 style={styles.blockBtn}
                             >
                                 <Text style={styles.blockBtnText}>Block User</Text>

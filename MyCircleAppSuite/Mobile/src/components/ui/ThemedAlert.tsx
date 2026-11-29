@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { useTheme } from '../../context/ThemeContext';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../../utils/accessibility';
 
 interface ThemedAlertProps {
     visible: boolean;
@@ -39,8 +40,9 @@ const ThemedAlert = ({
                 <Pressable
                     style={[styles.alertContainer, shadow.md, { backgroundColor: colors.card, borderColor: colors.borderSoft }]}
                     onPress={(event) => event.stopPropagation()}
+                    accessibilityViewIsModal={true}
                 >
-                    <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+                    <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">{title}</Text>
                     <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
 
                     <View style={[styles.buttonContainer, hideCancel && styles.buttonContainerSingle]}>
@@ -48,6 +50,10 @@ const ThemedAlert = ({
                             <TouchableOpacity
                                 onPress={onCancel}
                                 disabled={confirmLoading}
+                                accessibilityRole="button"
+                                accessibilityLabel={cancelText}
+                                accessibilityState={accessibilityState(undefined, confirmLoading)}
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                                 style={[styles.cancelButton, confirmLoading && styles.disabledButton]}
                                 testID="themed-alert-cancel"
                             >
@@ -57,6 +63,10 @@ const ThemedAlert = ({
                         <TouchableOpacity
                             onPress={onConfirm}
                             disabled={confirmUnavailable}
+                            accessibilityRole="button"
+                            accessibilityLabel={confirmLoading ? 'Working' : confirmText}
+                            accessibilityState={accessibilityState(undefined, confirmUnavailable)}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={[
                                 styles.confirmButton,
                                 { backgroundColor: isDestructive ? colors.danger : colors.primary },

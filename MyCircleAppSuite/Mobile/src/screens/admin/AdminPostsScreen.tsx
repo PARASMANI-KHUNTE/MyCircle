@@ -9,6 +9,7 @@ import { useAdminGate } from '../../hooks/useAdminGate';
 import { useAdminList } from '../../hooks/useAdminList';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { listAdminPosts, updatePostModeration } from '../../services/adminService';
+import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
 
 const filters = ['visible', 'hidden', 'removed'] as const;
 const actions = [
@@ -66,6 +67,10 @@ const AdminPostsScreen = ({ navigation }: any) => {
                         <TouchableOpacity
                             key={option}
                             onPress={() => { setFilter(option); setPage(1); }}
+                            accessibilityRole="tab"
+                            accessibilityLabel={`Filter posts by ${option}`}
+                            accessibilityState={{ selected: filter === option }}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={[
                                 styles.filter,
                                 { borderColor: colors.borderSoft, backgroundColor: filter === option ? colors.primary : colors.cardSoft },
@@ -80,7 +85,12 @@ const AdminPostsScreen = ({ navigation }: any) => {
                 {error ? (
                     <View style={styles.state}>
                         <Text style={[styles.stateText, { color: colors.danger }]}>{error}</Text>
-                        <TouchableOpacity style={[styles.retry, { backgroundColor: colors.primary }]} onPress={retry}>
+                        <TouchableOpacity
+                            style={[styles.retry, { backgroundColor: colors.primary }]}
+                            onPress={retry}
+                            accessibilityRole="button"
+                            accessibilityLabel="Retry loading posts"
+                        >
                             <Text style={[styles.retryText, { color: colors.white }]}>Retry</Text>
                         </TouchableOpacity>
                     </View>
@@ -103,6 +113,9 @@ const AdminPostsScreen = ({ navigation }: any) => {
                                                 key={action.status}
                                                 style={[styles.action, { borderColor: colors.borderSoft, backgroundColor: action.destructive ? colors.dangerSoft : colors.backdrop }]}
                                                 onPress={() => changeStatus(post, action.status, action.label)}
+                                                accessibilityRole="button"
+                                                accessibilityLabel={`${action.label} post ${post.title}`}
+                                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                                             >
                                                 <Text style={{ color: action.destructive ? colors.danger : colors.text, fontSize: 12, fontWeight: '700' }}>{action.label}</Text>
                                             </TouchableOpacity>
@@ -112,11 +125,27 @@ const AdminPostsScreen = ({ navigation }: any) => {
                         ))}
                         {posts.length === 0 && <Text style={[styles.empty, { color: colors.textSecondary }]}>No posts found.</Text>}
                         <View style={styles.pagination}>
-                            <TouchableOpacity disabled={page <= 1} onPress={() => setPage(page - 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page <= 1 ? 0.4 : 1 }]}>
+                            <TouchableOpacity
+                                disabled={page <= 1}
+                                onPress={() => setPage(page - 1)}
+                                style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page <= 1 ? 0.4 : 1 }]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Previous page"
+                                accessibilityState={{ disabled: page <= 1 }}
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            >
                                 <Text style={{ color: colors.text }}>Prev</Text>
                             </TouchableOpacity>
                             <Text style={{ color: colors.textSecondary }}>{page} / {totalPages}</Text>
-                            <TouchableOpacity disabled={page >= totalPages} onPress={() => setPage(page + 1)} style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page >= totalPages ? 0.4 : 1 }]}>
+                            <TouchableOpacity
+                                disabled={page >= totalPages}
+                                onPress={() => setPage(page + 1)}
+                                style={[styles.pageButton, { borderColor: colors.borderSoft, opacity: page >= totalPages ? 0.4 : 1 }]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Next page"
+                                accessibilityState={{ disabled: page >= totalPages }}
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            >
                                 <Text style={{ color: colors.text }}>Next</Text>
                             </TouchableOpacity>
                         </View>

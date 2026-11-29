@@ -15,6 +15,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import ThemedAlert from '../components/ui/ThemedAlert';
 import { useNotifications } from '../context/NotificationContext';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { ACCESSIBILITY_HIT_SLOP } from '../utils/accessibility';
 
 const RequestsScreen = ({ navigation }: any) => {
     const { colors, isDark } = useTheme();
@@ -280,7 +281,12 @@ const RequestsScreen = ({ navigation }: any) => {
                             </View>
                         )}
                         <View style={styles.headerText}>
-                            <TouchableOpacity onPress={() => navigation.navigate('PostDetails', { id: item.post._id })}>
+                            <TouchableOpacity
+                                onPress={() => navigation.navigate('PostDetails', { id: item.post._id })}
+                                accessibilityRole="link"
+                                accessibilityLabel={`View post ${item.post.title}`}
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            >
                                 <Text testID="requests-post-title" style={styles.postTitle} numberOfLines={1}>{item.post.title}</Text>
                             </TouchableOpacity>
                             <View style={styles.metaRow}>
@@ -291,6 +297,9 @@ const RequestsScreen = ({ navigation }: any) => {
                         <TouchableOpacity
                             onPress={() => handleDelete(item._id, 'clear')}
                             style={styles.deleteIcon}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Dismiss request for ${item.post.title}`}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                         >
                             <Trash2 size={18} color={colors.textMuted} />
                         </TouchableOpacity>
@@ -314,6 +323,8 @@ const RequestsScreen = ({ navigation }: any) => {
                             <TouchableOpacity
                                 onPress={() => handleAction(item._id, 'rejected')}
                                 style={[styles.actionButton, styles.rejectButton]}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Reject request from ${item.requester?.displayName || 'user'}`}
                             >
                                 <X size={16} color={colors.danger} />
                                 <Text style={styles.rejectText}>Reject</Text>
@@ -321,6 +332,8 @@ const RequestsScreen = ({ navigation }: any) => {
                             <TouchableOpacity
                                 onPress={() => handleAction(item._id, 'accepted')}
                                 style={[styles.actionButton, styles.approveButton]}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Accept request from ${item.requester?.displayName || 'user'}`}
                             >
                                 <Check size={16} color={colors.success} />
                                 <Text style={styles.approveText}>Accept</Text>
@@ -343,23 +356,37 @@ const RequestsScreen = ({ navigation }: any) => {
                                     <TouchableOpacity
                                         onPress={() => handleShareLocation(item._id)}
                                         style={styles.completeButton}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Share location for two hours"
                                     >
                                         <MapPin size={16} color={colors.success} />
                                         <Text style={styles.completeButtonText}>SHARE LOCATION (2H)</Text>
                                     </TouchableOpacity>
                                     {item.locationShare?.status === 'granted' && (
-                                        <TouchableOpacity onPress={() => handleRevokeLocation(item._id)} style={styles.completeButton}>
+                                        <TouchableOpacity
+                                            onPress={() => handleRevokeLocation(item._id)}
+                                            style={styles.completeButton}
+                                            accessibilityRole="button"
+                                            accessibilityLabel="Revoke shared location"
+                                        >
                                             <Text style={styles.completeButtonText}>REVOKE LOCATION</Text>
                                         </TouchableOpacity>
                                     )}
                                     <TouchableOpacity
                                         onPress={() => openChat(item, item.requester._id)}
                                         style={styles.chatButtonNeon}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Start chat with ${item.requester?.displayName || 'user'}`}
                                     >
                                         <MessageCircle size={18} color={colors.white} />
                                         <Text style={styles.chatButtonText}>START CHAT</Text>
                                     </TouchableOpacity>
-                                    <TouchableOpacity onPress={() => handleComplete(item._id)} style={styles.completeButton}>
+                                    <TouchableOpacity
+                                        onPress={() => handleComplete(item._id)}
+                                        style={styles.completeButton}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Mark request complete"
+                                    >
                                         <BadgeCheck size={16} color={colors.success} />
                                         <Text style={styles.completeButtonText}>MARK COMPLETE</Text>
                                     </TouchableOpacity>
@@ -371,6 +398,8 @@ const RequestsScreen = ({ navigation }: any) => {
                                         <TouchableOpacity
                                             onPress={() => setRatingRequest(item)}
                                             style={styles.rateButton}
+                                            accessibilityRole="button"
+                                            accessibilityLabel="Rate completed work"
                                         >
                                             <Star size={16} color={colors.warning} />
                                             <Text style={styles.rateButtonText}>RATE WORK</Text>
@@ -413,6 +442,9 @@ const RequestsScreen = ({ navigation }: any) => {
                         <TouchableOpacity
                             onPress={() => handleDelete(item._id, 'withdraw')}
                             style={styles.deleteIcon}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Withdraw request for ${item.post?.title || 'post'}`}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                         >
                             <Trash2 size={18} color={colors.textMuted} />
                         </TouchableOpacity>
@@ -446,6 +478,9 @@ const RequestsScreen = ({ navigation }: any) => {
                                             Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`);
                                         }}
                                         style={[styles.iconButtonNeon, { marginRight: 8 }]}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Open shared location in maps"
+                                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                                     >
                                         <Navigation size={18} color={colors.white} />
                                     </TouchableOpacity>
@@ -453,6 +488,9 @@ const RequestsScreen = ({ navigation }: any) => {
                                 <TouchableOpacity
                                     onPress={() => openChat(item, item.recipient._id)}
                                     style={styles.iconButtonNeon}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Chat with ${item.recipient?.displayName || 'recipient'}`}
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                                 >
                                     <MessageCircle size={18} color={colors.white} />
                                 </TouchableOpacity>
@@ -494,6 +532,7 @@ const RequestsScreen = ({ navigation }: any) => {
                             testID="requests-back-button"
                             accessibilityRole="button"
                             accessibilityLabel="Go back"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             onPress={handleBack}
                             style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.border }]}
                         >
@@ -509,6 +548,9 @@ const RequestsScreen = ({ navigation }: any) => {
                     <View style={[styles.tabsContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
                         <TouchableOpacity
                             onPress={() => setActiveTab('received')}
+                            accessibilityRole="tab"
+                            accessibilityLabel="Received requests"
+                            accessibilityState={{ selected: activeTab === 'received' }}
                             style={[
                                 styles.tab,
                                 activeTab === 'received'
@@ -525,6 +567,9 @@ const RequestsScreen = ({ navigation }: any) => {
                         </TouchableOpacity>
                         <TouchableOpacity
                             onPress={() => setActiveTab('sent')}
+                            accessibilityRole="tab"
+                            accessibilityLabel="Sent requests"
+                            accessibilityState={{ selected: activeTab === 'sent' }}
                             style={[
                                 styles.tab,
                                 activeTab === 'sent'

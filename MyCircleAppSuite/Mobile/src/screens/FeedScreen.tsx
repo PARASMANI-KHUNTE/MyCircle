@@ -20,6 +20,7 @@ import { useToast } from '../components/ui/Toast';
 import { buildFeedMapHtml, buildLocationUpdateScript } from '../utils/feedMapHtml';
 import { formatErrorMessage } from '../utils/errorMessage';
 import PaginationFooter from '../components/ui/PaginationFooter';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -463,6 +464,9 @@ const FeedScreen = ({ navigation, route }: any) => {
                 </Text>
                 <TouchableOpacity
                     onPress={() => refetch()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Retry loading posts"
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                     style={{ padding: 12, backgroundColor: colors.primary, borderRadius: 8 }}
                 >
                     <Text style={{ color: '#fff', fontWeight: 'bold' }}>Retry</Text>
@@ -531,6 +535,9 @@ const FeedScreen = ({ navigation, route }: any) => {
                             <TouchableOpacity
                                 style={styles.resetButton}
                                 onPress={resetFilters}
+                                accessibilityRole="button"
+                                accessibilityLabel="Reset filters"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                             >
                                 <Text style={styles.resetButtonText}>Reset Filters</Text>
                             </TouchableOpacity>
@@ -561,8 +568,11 @@ const FeedScreen = ({ navigation, route }: any) => {
                         </Text>
                     </View>
                     <View style={styles.headerIcons}>
-                        <TouchableOpacity 
-                            onPress={() => navigation.navigate('Notifications')} 
+                        <TouchableOpacity
+                            onPress={() => navigation.navigate('Notifications')}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Notifications, ${unreadCount} unread`}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={styles.iconButton}
                             activeOpacity={0.8}
                         >
@@ -574,8 +584,11 @@ const FeedScreen = ({ navigation, route }: any) => {
                             )}
                         </TouchableOpacity>
 
-                        <TouchableOpacity 
-                            onPress={() => navigation.navigate('ChatList')} 
+                        <TouchableOpacity
+                            onPress={() => navigation.navigate('ChatList')}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Messages, ${unreadMsgCount} unread`}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={styles.iconButton}
                             activeOpacity={0.8}
                         >
@@ -606,8 +619,11 @@ const FeedScreen = ({ navigation, route }: any) => {
                             onChangeText={setSearchQuery}
                         />
                         {searchQuery.length > 0 && (
-                            <TouchableOpacity 
-                                onPress={() => setSearchQuery('')} 
+                            <TouchableOpacity
+                                onPress={() => setSearchQuery('')}
+                                accessibilityRole="button"
+                                accessibilityLabel="Clear search"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                                 style={styles.clearButton}
                             >
                                 <X size={18} color={colors.placeholder} />
@@ -625,6 +641,9 @@ const FeedScreen = ({ navigation, route }: any) => {
                             }
                         ]}
                         onPress={() => setShowFilterModal(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Open filters and sort"
+                        accessibilityState={accessibilityState(hasActiveFilters)}
                         activeOpacity={0.8}
                     >
                         <SlidersHorizontal
@@ -658,11 +677,19 @@ const FeedScreen = ({ navigation, route }: any) => {
                                 selectedCategory === cat.id && { backgroundColor: colors.primary, borderColor: colors.primary }
                             ]}
                             onPress={() => setSelectedCategory(cat.id)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Show ${cat.label} posts`}
+                            accessibilityState={accessibilityState(selectedCategory === cat.id)}
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                         >
                             <cat.icon size={15} color={selectedCategory === cat.id ? '#ffffff' : colors.textSecondary} />
                             <Text style={[
                                 styles.filterText,
-                                { color: selectedCategory === cat.id ? '#ffffff' : colors.textSecondary, marginLeft: 6 }
+                                {
+                                    color: selectedCategory === cat.id ? '#ffffff' : colors.textSecondary,
+                                    marginLeft: 6,
+                                    fontWeight: selectedCategory === cat.id ? '800' : '600',
+                                }
                             ]}>
                                 {cat.label}
                             </Text>
@@ -677,11 +704,19 @@ const FeedScreen = ({ navigation, route }: any) => {
                             locationFilter !== 'All' && { backgroundColor: 'rgba(99, 102, 241, 0.15)', borderColor: colors.primary }
                         ]}
                         onPress={() => setShowLocationModal(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={locationFilter !== 'All' ? `Location: ${locationFilter}` : 'Choose location'}
+                        accessibilityState={accessibilityState(locationFilter !== 'All')}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                     >
                         <MapIcon size={15} color={locationFilter !== 'All' ? colors.primary : colors.textSecondary} />
                         <Text style={[
                             styles.filterText,
-                            { color: locationFilter !== 'All' ? colors.primary : colors.textSecondary, marginLeft: 6 }
+                            {
+                                color: locationFilter !== 'All' ? colors.primary : colors.textSecondary,
+                                marginLeft: 6,
+                                fontWeight: locationFilter !== 'All' ? '800' : '600',
+                            }
                         ]}>
                             {locationFilter !== 'All' ? locationFilter : 'Location'}
                         </Text>
@@ -695,11 +730,19 @@ const FeedScreen = ({ navigation, route }: any) => {
                             selectedDate && { backgroundColor: 'rgba(99, 102, 241, 0.15)', borderColor: colors.primary }
                         ]}
                         onPress={() => setShowFilterModal(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={selectedDate ? `Post date: ${selectedDate}` : 'Choose post date'}
+                        accessibilityState={accessibilityState(Boolean(selectedDate))}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                     >
                         <CalendarDays size={15} color={selectedDate ? colors.primary : colors.textSecondary} />
                         <Text style={[
                             styles.filterText,
-                            { color: selectedDate ? colors.primary : colors.textSecondary, marginLeft: 6 }
+                            {
+                                color: selectedDate ? colors.primary : colors.textSecondary,
+                                marginLeft: 6,
+                                fontWeight: selectedDate ? '800' : '600',
+                            }
                         ]}>
                             {selectedDate ? selectedDate.slice(5) : 'Date'}
                         </Text>
@@ -715,11 +758,19 @@ const FeedScreen = ({ navigation, route }: any) => {
                             urgentOnly && { backgroundColor: '#ef4444', borderColor: '#ef4444' }
                         ]}
                         onPress={() => setUrgentOnly(!urgentOnly)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Urgent posts only"
+                        accessibilityState={accessibilityState(urgentOnly)}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                     >
                         <Flame size={15} color={urgentOnly ? '#ffffff' : '#ef4444'} />
                         <Text style={[
                             styles.filterText,
-                            { color: urgentOnly ? '#ffffff' : colors.text, marginLeft: 6 }
+                            {
+                                color: urgentOnly ? '#ffffff' : colors.text,
+                                marginLeft: 6,
+                                fontWeight: urgentOnly ? '800' : '600',
+                            }
                         ]}>
                             Urgent
                         </Text>
@@ -733,11 +784,19 @@ const FeedScreen = ({ navigation, route }: any) => {
                             sortOrder !== 'latest' && { backgroundColor: 'rgba(99, 102, 241, 0.15)', borderColor: colors.primary }
                         ]}
                         onPress={() => setShowFilterModal(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Sort order: ${sortOrder.replace('_', ' ')}`}
+                        accessibilityState={accessibilityState(sortOrder !== 'latest')}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                     >
                         <ArrowDownUp size={15} color={sortOrder !== 'latest' ? colors.primary : colors.textSecondary} />
                         <Text style={[
                             styles.filterText,
-                            { color: sortOrder !== 'latest' ? colors.primary : colors.textSecondary, marginLeft: 6 }
+                            {
+                                color: sortOrder !== 'latest' ? colors.primary : colors.textSecondary,
+                                marginLeft: 6,
+                                fontWeight: sortOrder !== 'latest' ? '800' : '600',
+                            }
                         ]}>
                             {sortOrder === 'price_asc' ? 'Price ↑' : sortOrder === 'price_desc' ? 'Price ↓' : sortOrder === 'nearest' ? 'Nearest' : sortOrder === 'urgent' ? 'Urgent' : 'Newest'}
                         </Text>
@@ -751,10 +810,17 @@ const FeedScreen = ({ navigation, route }: any) => {
                             priceRange !== 'all' && { backgroundColor: 'rgba(99, 102, 241, 0.15)', borderColor: colors.primary }
                         ]}
                         onPress={() => setShowFilterModal(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Price range: ${priceRange.replace('to', ' to ')}`}
+                        accessibilityState={accessibilityState(priceRange !== 'all')}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                     >
                         <Text style={[
                             styles.filterText,
-                            { color: priceRange !== 'all' ? colors.primary : colors.textSecondary }
+                            {
+                                color: priceRange !== 'all' ? colors.primary : colors.textSecondary,
+                                fontWeight: priceRange !== 'all' ? '800' : '600',
+                            }
                         ]}>
                             {priceRange === 'under500' ? '< ₹500' : priceRange === '500to2000' ? '₹500 - 2k' : priceRange === '2000to10000' ? '₹2k - 10k' : priceRange === 'above10000' ? '₹10k+' : 'All Prices'}
                         </Text>
@@ -768,11 +834,21 @@ const FeedScreen = ({ navigation, route }: any) => {
                             isNearby && { backgroundColor: colors.primary, borderColor: colors.primary }
                         ]}
                         onPress={handleNearbyToggle}
+                        accessibilityRole="button"
+                        accessibilityLabel={isNearby
+                            ? `Nearby posts within ${distanceRadius} km`
+                            : 'Filter by nearby posts'}
+                        accessibilityState={accessibilityState(isNearby)}
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                     >
                         <MapPin size={15} color={isNearby ? '#ffffff' : colors.textSecondary} />
                         <Text style={[
                             styles.filterText,
-                            { color: isNearby ? '#ffffff' : colors.textSecondary, marginLeft: 6 }
+                            {
+                                color: isNearby ? '#ffffff' : colors.textSecondary,
+                                marginLeft: 6,
+                                fontWeight: isNearby ? '800' : '600',
+                            }
                         ]}>
                             {isNearby ? `${distanceRadius}km` : 'Nearby'}
                         </Text>
@@ -797,7 +873,13 @@ const FeedScreen = ({ navigation, route }: any) => {
                     {selectedPost && (
                         <View style={styles.bottomSheet}>
                             <View style={styles.bottomSheetHandle} />
-                            <TouchableOpacity style={styles.closeSheetButton} onPress={() => setSelectedPost(null)}>
+                            <TouchableOpacity
+                                style={styles.closeSheetButton}
+                                onPress={() => setSelectedPost(null)}
+                                accessibilityRole="button"
+                                accessibilityLabel="Close post preview"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            >
                                 <X size={20} color={colors.textSecondary} />
                             </TouchableOpacity>
                             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
@@ -818,6 +900,8 @@ const FeedScreen = ({ navigation, route }: any) => {
                                     navigation.navigate('PostDetails', { id: selectedPost._id });
                                     setSelectedPost(null);
                                 }}
+                                accessibilityRole="button"
+                                accessibilityLabel={`View details for ${selectedPost.title}`}
                             >
                                 <Text style={styles.viewDetailsText}>View Details</Text>
                             </TouchableOpacity>
@@ -833,7 +917,13 @@ const FeedScreen = ({ navigation, route }: any) => {
                 animationType="fade"
                 onRequestClose={() => setShowLocationModal(false)}
             >
-                <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowLocationModal(false)}>
+                <TouchableOpacity
+                    style={styles.modalOverlay}
+                    activeOpacity={1}
+                    onPress={() => setShowLocationModal(false)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close location picker"
+                >
                     <View style={styles.modalContent}>
                         <Text style={styles.modalTitle}>Select Location</Text>
                         <ScrollView style={{ maxHeight: 300 }}>
@@ -842,6 +932,10 @@ const FeedScreen = ({ navigation, route }: any) => {
                                     key={idx}
                                     style={styles.modalItem}
                                     onPress={() => { setLocationFilter(loc); setShowLocationModal(false); }}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Select location ${loc}`}
+                                    accessibilityState={accessibilityState(locationFilter === loc)}
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                                 >
                                     <Text style={[styles.modalItemText, locationFilter === loc && { color: '#8b5cf6', fontWeight: 'bold' }]}>{loc}</Text>
                                     {locationFilter === loc && <Check size={16} color="#8b5cf6" />}
@@ -864,7 +958,13 @@ const FeedScreen = ({ navigation, route }: any) => {
                             <Text style={[styles.filterModalTitle, { color: colors.text }]}>
                                 Filter & Sort Marketplace
                             </Text>
-                            <TouchableOpacity onPress={() => setShowFilterModal(false)} style={styles.modalCloseBtn}>
+                            <TouchableOpacity
+                                onPress={() => setShowFilterModal(false)}
+                                style={styles.modalCloseBtn}
+                                accessibilityRole="button"
+                                accessibilityLabel="Close filters"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            >
                                 <X size={20} color={colors.textSecondary} />
                             </TouchableOpacity>
                         </View>
@@ -888,10 +988,17 @@ const FeedScreen = ({ navigation, route }: any) => {
                                             sortOrder === opt.id && { backgroundColor: 'rgba(99, 102, 241, 0.15)', borderColor: colors.primary }
                                         ]}
                                         onPress={() => setSortOrder(opt.id as any)}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Sort by ${opt.label.split(' ').slice(1).join(' ')}`}
+                                        accessibilityState={accessibilityState(sortOrder === opt.id)}
+                                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                                     >
                                         <Text style={[
                                             styles.filterOptionText,
-                                            { color: sortOrder === opt.id ? colors.primary : colors.text }
+                                            {
+                                                color: sortOrder === opt.id ? colors.primary : colors.text,
+                                                fontWeight: sortOrder === opt.id ? '800' : '600',
+                                            }
                                         ]}>
                                             {opt.label}
                                         </Text>
@@ -918,10 +1025,17 @@ const FeedScreen = ({ navigation, route }: any) => {
                                             priceRange === opt.id && { backgroundColor: 'rgba(99, 102, 241, 0.15)', borderColor: colors.primary }
                                         ]}
                                         onPress={() => setPriceRange(opt.id as any)}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Price range ${opt.label}`}
+                                        accessibilityState={accessibilityState(priceRange === opt.id)}
+                                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                                     >
                                         <Text style={[
                                             styles.filterOptionText,
-                                            { color: priceRange === opt.id ? colors.primary : colors.text }
+                                            {
+                                                color: priceRange === opt.id ? colors.primary : colors.text,
+                                                fontWeight: priceRange === opt.id ? '800' : '600',
+                                            }
                                         ]}>
                                             {opt.label}
                                         </Text>
@@ -946,10 +1060,17 @@ const FeedScreen = ({ navigation, route }: any) => {
                                             selectedDate === opt.id && { backgroundColor: 'rgba(99, 102, 241, 0.15)', borderColor: colors.primary }
                                         ]}
                                         onPress={() => setSelectedDate(opt.id)}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Post date ${opt.label}`}
+                                        accessibilityState={accessibilityState(selectedDate === opt.id)}
+                                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                                     >
                                         <Text style={[
                                             styles.filterOptionText,
-                                            { color: selectedDate === opt.id ? colors.primary : colors.text }
+                                            {
+                                                color: selectedDate === opt.id ? colors.primary : colors.text,
+                                                fontWeight: selectedDate === opt.id ? '800' : '600',
+                                            }
                                         ]}>
                                             {opt.label}
                                         </Text>
@@ -983,10 +1104,17 @@ const FeedScreen = ({ navigation, route }: any) => {
                                                 setDistanceRadius(radius);
                                             }
                                         }}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Within ${radius} km of my location`}
+                                        accessibilityState={accessibilityState(isNearby && distanceRadius === radius)}
+                                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                                     >
                                         <Text style={[
                                             styles.filterOptionText,
-                                            { color: isNearby && distanceRadius === radius ? '#ffffff' : colors.text }
+                                            {
+                                                color: isNearby && distanceRadius === radius ? '#ffffff' : colors.text,
+                                                fontWeight: isNearby && distanceRadius === radius ? '800' : '600',
+                                            }
                                         ]}>
                                             {radius} km
                                         </Text>
@@ -999,10 +1127,17 @@ const FeedScreen = ({ navigation, route }: any) => {
                                         !isNearby && { backgroundColor: colors.primary, borderColor: colors.primary }
                                     ]}
                                     onPress={() => setIsNearby(false)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Anywhere, no distance filter"
+                                    accessibilityState={accessibilityState(!isNearby)}
+                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                                 >
                                     <Text style={[
                                         styles.filterOptionText,
-                                        { color: !isNearby ? '#ffffff' : colors.text }
+                                        {
+                                            color: !isNearby ? '#ffffff' : colors.text,
+                                            fontWeight: !isNearby ? '800' : '600',
+                                        }
                                     ]}>
                                         Anywhere
                                     </Text>
@@ -1015,6 +1150,9 @@ const FeedScreen = ({ navigation, route }: any) => {
                             <TouchableOpacity
                                 style={[styles.filterResetBtn, { borderColor: colors.borderSoft }]}
                                 onPress={resetFilters}
+                                accessibilityRole="button"
+                                accessibilityLabel="Reset all filters"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                             >
                                 <Text style={[styles.filterResetBtnText, { color: colors.textSecondary }]}>Reset All</Text>
                             </TouchableOpacity>
@@ -1022,6 +1160,9 @@ const FeedScreen = ({ navigation, route }: any) => {
                             <TouchableOpacity
                                 style={[styles.applyButton, { backgroundColor: colors.primary }]}
                                 onPress={() => setShowFilterModal(false)}
+                                accessibilityRole="button"
+                                accessibilityLabel="Apply filters"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                             >
                                 <Text style={styles.applyButtonText}>Apply Filters</Text>
                             </TouchableOpacity>

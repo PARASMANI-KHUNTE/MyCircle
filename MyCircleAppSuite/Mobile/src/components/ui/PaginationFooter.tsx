@@ -1,6 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
 
 interface PaginationFooterProps {
     loading?: boolean;
@@ -37,7 +38,13 @@ const PaginationFooter = ({
             <View style={styles.container}>
                 <Text style={[styles.text, { color: colors.danger }]}>{error}</Text>
                 {onRetry ? (
-                    <TouchableOpacity onPress={onRetry} style={[styles.retry, { borderColor: colors.primary }]}>
+                    <TouchableOpacity
+                        onPress={onRetry}
+                        style={[styles.retry, { borderColor: colors.primary }]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Retry loading more items"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                    >
                         <Text style={[styles.retryText, { color: colors.primary }]}>Retry</Text>
                     </TouchableOpacity>
                 ) : null}

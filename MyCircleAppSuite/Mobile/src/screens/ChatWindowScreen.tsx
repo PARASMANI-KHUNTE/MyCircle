@@ -21,6 +21,7 @@ import {
     resolvePresenceOverride,
     type PresenceOverrides,
 } from '../utils/chatPresence';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const MESSAGE_PAGE_SIZE = 50;
 
@@ -464,7 +465,13 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
                 </View>
                 <View style={styles.errorContainer}>
                     <Text style={styles.errorText}>Unable to load conversation</Text>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+                    <TouchableOpacity
+                        onPress={() => navigation.goBack()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        style={styles.backButton}
+                    >
                         <ArrowLeft size={24} color="#ffffff" />
                     </TouchableOpacity>
                 </View>
@@ -486,12 +493,20 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
             {/* Header */}
             <View style={styles.header}>
                 <View style={styles.headerContent}>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+                    <TouchableOpacity
+                        onPress={() => navigation.goBack()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        style={styles.backButton}
+                    >
                         <ArrowLeft size={24} color="#ffffff" />
                     </TouchableOpacity>
 
                     <TouchableOpacity
                         onPress={() => otherParticipantId && navigation.navigate('UserProfile', { userId: otherParticipantId })}
+                        accessibilityRole="button"
+                        accessibilityLabel={`View profile of ${otherParticipant?.displayName || 'chat participant'}`}
                         style={styles.userInfo}
                     >
                         <View style={styles.avatarContainer}>
@@ -508,10 +523,22 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
                     </TouchableOpacity>
 
                     <View style={styles.headerActions}>
-                        <TouchableOpacity onPress={handleBlock} style={styles.actionBtn}>
+                        <TouchableOpacity
+                            onPress={handleBlock}
+                            accessibilityRole="button"
+                            accessibilityLabel="Block user"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            style={styles.actionBtn}
+                        >
                             <Shield size={20} color="#94a3b8" />
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={handleReport} style={styles.actionBtn}>
+                        <TouchableOpacity
+                            onPress={handleReport}
+                            accessibilityRole="button"
+                            accessibilityLabel="Report user"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            style={styles.actionBtn}
+                        >
                             <MoreVertical size={20} color="#94a3b8" />
                         </TouchableOpacity>
                     </View>
@@ -533,6 +560,9 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
                         <Text style={styles.errorText}>{pageError}</Text>
                         <TouchableOpacity
                             onPress={() => void fetchMessages(conversation._id)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Retry loading messages"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={styles.retryButton}
                         >
                             <Text style={styles.retryButtonText}>Retry</Text>
@@ -596,6 +626,9 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
                                             setNewMessage(item);
                                             setSuggestions([]);
                                         }}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Use suggested message: ${item}`}
+                                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                                         className="bg-primary/10 px-4 py-2 rounded-full border border-primary/20 mr-2"
                                     >
                                         <Text className="text-primary text-xs font-bold">{item}</Text>
@@ -620,6 +653,10 @@ const ChatWindowScreen = ({ route, navigation }: any) => {
                                 testID="chat-send-button"
                                 onPress={handleSend}
                                 disabled={!newMessage.trim()}
+                                accessibilityRole="button"
+                                accessibilityLabel="Send message"
+                                accessibilityState={accessibilityState(undefined, !newMessage.trim())}
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                                 style={[styles.sendButton, !newMessage.trim() && { opacity: 0.5 }]}
                             >
                                 <View style={styles.sendIconWrapper}>

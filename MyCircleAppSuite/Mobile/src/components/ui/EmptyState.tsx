@@ -4,6 +4,7 @@ import { LucideIcon, Ghost } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
 import GlassView from './GlassView';
 import { Palette } from '../../constants/design';
+import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
 
 interface EmptyStateProps {
     title: string;
@@ -38,6 +39,9 @@ const EmptyState = ({
                     style={[styles.button, { backgroundColor: colors.primary }]}
                     onPress={onAction}
                     activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel={actionLabel}
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
                 >
                     <Text style={styles.buttonText}>{actionLabel}</Text>
                 </TouchableOpacity>

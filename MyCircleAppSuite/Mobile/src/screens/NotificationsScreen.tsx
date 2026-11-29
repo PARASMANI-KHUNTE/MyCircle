@@ -13,6 +13,7 @@ import { useNotifications } from '../context/NotificationContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
 import PaginationFooter from '../components/ui/PaginationFooter';
+import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const NotificationsScreen = ({ navigation }: any) => {
     const {
@@ -140,7 +141,13 @@ const NotificationsScreen = ({ navigation }: any) => {
     }, [notifications]);
 
     const renderRightActions = useCallback((id: string) => (
-        <TouchableOpacity activeOpacity={0.85} style={[styles.deleteAction, { backgroundColor: colors.danger }]} onPress={() => handleDelete(id)}>
+        <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.deleteAction, { backgroundColor: colors.danger }]}
+            onPress={() => handleDelete(id)}
+            accessibilityRole="button"
+            accessibilityLabel="Delete notification"
+        >
             <Trash2 size={24} color={colors.white} />
             <Text style={[styles.deleteActionText, { color: colors.white }]}>Delete</Text>
         </TouchableOpacity>
@@ -162,6 +169,9 @@ const NotificationsScreen = ({ navigation }: any) => {
                     }}
                     onLongPress={() => enterSelectionMode(item._id)}
                     delayLongPress={300}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.title}: ${item.message}${item.read ? '' : ', unread'}${isSelectionMode ? isSelected ? ', selected' : ', not selected' : ''}`}
+                    accessibilityState={isSelectionMode ? accessibilityState(isSelected) : undefined}
                     style={{ marginBottom: 1 }}
                 >
                     <View
@@ -229,11 +239,19 @@ const NotificationsScreen = ({ navigation }: any) => {
                                     setIsSelectionMode(false);
                                     setSelectedItems(new Set());
                                 }}
+                                accessibilityRole="button"
+                                accessibilityLabel="Cancel selection"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
                             >
                                 <X size={24} color={colors.text} />
                             </TouchableOpacity>
                             <Text style={[styles.selectionTitle, { color: colors.text }]}>{selectedItems.size} Selected</Text>
-                            <TouchableOpacity onPress={handleBulkDelete}>
+                            <TouchableOpacity
+                                onPress={handleBulkDelete}
+                                accessibilityRole="button"
+                                accessibilityLabel="Delete selected notifications"
+                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            >
                                 <Trash2 size={24} color={colors.danger} />
                             </TouchableOpacity>
                         </View>
@@ -246,6 +264,9 @@ const NotificationsScreen = ({ navigation }: any) => {
                                     <TouchableOpacity
                                         activeOpacity={0.85}
                                         onPress={markAllRead}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Mark all notifications as read"
+                                        hitSlop={ACCESSIBILITY_HIT_SLOP}
                                         style={[styles.markReadButton, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]}
                                     >
                                         <Text style={[styles.markReadText, { color: colors.primary }]}>Mark all read</Text>
@@ -259,7 +280,13 @@ const NotificationsScreen = ({ navigation }: any) => {
                 {loadMoreError && notifications.length === 0 ? (
                     <View style={styles.loadingContainer}>
                         <Text style={[styles.emptyText, { color: colors.danger, marginBottom: 12 }]}>{loadMoreError}</Text>
-                        <TouchableOpacity onPress={() => void refresh()} style={styles.retryButton}>
+                        <TouchableOpacity
+                            onPress={() => void refresh()}
+                            accessibilityRole="button"
+                            accessibilityLabel="Retry loading notifications"
+                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            style={styles.retryButton}
+                        >
                             <Text style={styles.retryButtonText}>Retry</Text>
                         </TouchableOpacity>
                     </View>

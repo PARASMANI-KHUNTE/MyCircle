@@ -12,6 +12,8 @@ interface ThemedAlertProps {
     confirmText?: string;
     cancelText?: string;
     isDestructive?: boolean;
+    confirmDisabled?: boolean;
+    confirmLoading?: boolean;
 }
 
 const ThemedAlert = ({
@@ -23,7 +25,10 @@ const ThemedAlert = ({
     confirmText = 'Confirm',
     cancelText = 'Cancel',
     isDestructive = false,
+    confirmDisabled = false,
+    confirmLoading = false,
 }: ThemedAlertProps) => {
+    const confirmUnavailable = confirmDisabled || confirmLoading;
     const { colors, shadow } = useTheme();
 
     return (
@@ -37,14 +42,25 @@ const ThemedAlert = ({
                     <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
 
                     <View style={styles.buttonContainer}>
-                        <TouchableOpacity onPress={onCancel} style={styles.cancelButton}>
+                        <TouchableOpacity
+                            onPress={onCancel}
+                            disabled={confirmLoading}
+                            style={[styles.cancelButton, confirmLoading && styles.disabledButton]}
+                        >
                             <Text style={[styles.cancelText, { color: colors.text }]}>{cancelText}</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                             onPress={onConfirm}
-                            style={[styles.confirmButton, { backgroundColor: isDestructive ? colors.danger : colors.primary }]}
+                            disabled={confirmUnavailable}
+                            style={[
+                                styles.confirmButton,
+                                { backgroundColor: isDestructive ? colors.danger : colors.primary },
+                                confirmUnavailable && styles.disabledButton,
+                            ]}
                         >
-                            <Text style={[styles.confirmText, { color: colors.white }]}>{confirmText}</Text>
+                            <Text style={[styles.confirmText, { color: colors.white }]}>
+                                {confirmLoading ? 'Working…' : confirmText}
+                            </Text>
                         </TouchableOpacity>
                     </View>
                 </Pressable>
@@ -101,6 +117,9 @@ const styles = StyleSheet.create({
     cancelText: {
         fontWeight: '600',
         fontSize: 16,
+    },
+    disabledButton: {
+        opacity: 0.6,
     },
 });
 

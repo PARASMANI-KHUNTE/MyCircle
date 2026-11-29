@@ -198,10 +198,6 @@ const LoginScreen = ({ navigation }: any) => {
                             <Text style={[styles.linkValue, { color: colors.primary }]}>Sign Up</Text>
                         </TouchableOpacity>
 
-                        <TouchableOpacity onPress={() => Alert.alert('Reset Password', 'Password reset functionality will be available soon.')} style={styles.linkOnly}>
-                            <Text style={[styles.linkLabel, { color: colors.textMuted }]}>Forgot Password?</Text>
-                        </TouchableOpacity>
-
                         <TouchableOpacity onPress={() => navigation.navigate('Landing')} style={styles.linkOnly}>
                             <Text style={[styles.backText, { color: colors.textSecondary }]}>← Back to Landing</Text>
                         </TouchableOpacity>

@@ -23,7 +23,7 @@ const getStatusMessage = (status: SyncStatus): string => {
         case SyncStatus.UP_TO_DATE:
             return 'App is up to date';
         case SyncStatus.UPDATE_INSTALLED:
-            return 'Update installed. Restart to apply.';
+            return 'Update installed. It will apply the next time the app starts.';
         case SyncStatus.UPDATE_IGNORED:
             return 'Update postponed';
         case SyncStatus.UNKNOWN_ERROR:
@@ -52,11 +52,13 @@ export const checkForAppUpdate = async (
 
     try {
         let lastStatus: SyncStatus = SyncStatus.CHECKING_FOR_UPDATE;
+        // Manual checks must never install immediately: the user has not been
+        // asked to restart. Both regular and mandatory updates wait for a restart.
+        const installMode = InstallMode.ON_NEXT_RESTART;
         const syncStatus = await CodePush.sync(
             {
-                installMode: options?.isManual
-                    ? InstallMode.IMMEDIATE
-                    : InstallMode.ON_NEXT_RESUME,
+                installMode,
+                mandatoryInstallMode: installMode,
                 minimumBackgroundDuration: 120,
             },
             (status: SyncStatus) => {
@@ -85,9 +87,14 @@ export const checkForAppUpdate = async (
             }
         );
 
+        const statusMessage = getStatusMessage(syncStatus) || getStatusMessage(lastStatus);
+        const message = options?.isManual && syncStatus === SyncStatus.UPDATE_INSTALLED
+            ? `${statusMessage} The app was not restarted.`
+            : statusMessage;
+
         return {
             success: syncStatus !== SyncStatus.UNKNOWN_ERROR,
-            message: getStatusMessage(syncStatus) || getStatusMessage(lastStatus),
+            message,
         };
     } catch (error: any) {
         const errorMessage = error?.message || 'Error checking for updates';

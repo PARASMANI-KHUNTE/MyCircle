@@ -56,7 +56,7 @@ jest.mock('react-native-reanimated', () => {
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { ActivityIndicator, RefreshControl, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, Image, RefreshControl, TouchableOpacity } from 'react-native';
 import { Alert } from '../src/utils/alert';
 import api from '../src/services/api';
 import ChatListScreen from '../src/screens/ChatListScreen';
@@ -64,11 +64,11 @@ import ChatListScreen from '../src/screens/ChatListScreen';
 const mockAlert = Alert as { alert: jest.Mock };
 const flush = () => new Promise<void>((resolve) => setImmediate(() => resolve()));
 
-const conversation = (id: string) => ({
+const conversation = (id: string, other: any = {}) => ({
     _id: id,
     participants: [
         { _id: 'me', displayName: 'Me' },
-        { _id: 'other', displayName: 'Alice' },
+        { _id: 'other', displayName: 'Alice', ...other },
     ],
     lastMessage: { text: 'Hello' },
     unreadCount: 1,
@@ -183,5 +183,16 @@ describe('ChatListScreen', () => {
         );
         expect(tree.root.findAllByType(TouchableOpacity)
             .some((node) => node.props.testID === 'chat-mark-read-button')).toBe(true);
+    });
+
+    it('encodes the display name used as a generated avatar seed', async () => {
+        mockPagedList.items = [conversation('c1', { displayName: 'Ada Lovelace & Co' })];
+        const tree = await renderScreen();
+
+        const avatarUri = tree.root.findAllByType(Image)
+            .map((node) => node.props.source?.uri)
+            .find((uri) => typeof uri === 'string' && uri.includes('dicebear'));
+
+        expect(avatarUri).toContain('seed=Ada%20Lovelace%20%26%20Co');
     });
 });

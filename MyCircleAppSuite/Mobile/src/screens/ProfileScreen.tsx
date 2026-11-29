@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { View, Text, ScrollView, Image, TouchableOpacity, ActivityIndicator, StyleSheet, RefreshControl, StatusBar } from 'react-native';
 import ThemedAlert from '../components/ui/ThemedAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import GenerativePlaceholder from '../components/ui/GenerativePlaceholder';
 import TrustBadge from '../components/ui/TrustBadge';
 import { usePagedList } from '../hooks/usePagedList';
+import { useTabPressScrollToTop } from '../hooks/useTabPressScrollToTop';
 import { invalidatePosts } from '../hooks/usePosts';
 import { formatRating, normalizeProfileStats, resolveAvatarUri, type ProfileViewStats } from '../utils/profileData';
 import PaginationFooter from '../components/ui/PaginationFooter';
@@ -32,6 +33,8 @@ const ProfileScreen = ({ navigation, route }: any) => {
         reviews: 0,
     });
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+    const scrollRef = useRef<any>(null);
+    useTabPressScrollToTop(navigation, scrollRef);
     const {
         items: myPosts,
         refresh: refreshMyPosts,
@@ -347,6 +350,7 @@ const ProfileScreen = ({ navigation, route }: any) => {
             </Animated.View>
 
             <ScrollView
+                ref={scrollRef}
                 contentContainerStyle={styles.scrollContent}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
                 showsVerticalScrollIndicator={false}

@@ -5,17 +5,31 @@ import { API_URL, DEV_API_URL } from '@env';
 import { formatErrorMessage } from '../utils/errorMessage';
 
 type UnauthorizedHandler = () => void;
+type ToastKind = 'server' | 'connection';
+
 let unauthorizedHandler: UnauthorizedHandler | null = null;
 let lastUnauthorizedAt = 0;
-let lastToastErrorAt = 0;
+const lastToastErrorAt: Record<ToastKind, number> = { server: 0, connection: 0 };
 
 export const setUnauthorizedHandler = (handler: UnauthorizedHandler | null) => {
     unauthorizedHandler = handler;
 };
 
-const normalizeBaseUrl = (value?: string) => {
-    if (!value) return '';
-    return value.endsWith('/api') ? value : `${value.replace(/\/$/, '')}/api`;
+const shouldShowToast = (kind: ToastKind) => {
+    const now = Date.now();
+    if (now - lastToastErrorAt[kind] <= 5000) return false;
+    lastToastErrorAt[kind] = now;
+    return true;
+};
+
+export const normalizeBaseUrl = (value?: string) => {
+    const trimmed = value?.trim();
+    if (!trimmed) return '';
+    const withoutTrailingSlashes = trimmed.replace(/\/+$/, '');
+    if (!withoutTrailingSlashes) return '';
+    return withoutTrailingSlashes.endsWith('/api')
+        ? withoutTrailingSlashes
+        : `${withoutTrailingSlashes}/api`;
 };
 
 export const BASE_URL = __DEV__
@@ -89,9 +103,7 @@ api.interceptors.response.use(
                     url: error.config?.url,
                     data: error.response.data
                 });
-                const now = Date.now();
-                if (now - lastToastErrorAt > 5000) {
-                    lastToastErrorAt = now;
+                if (shouldShowToast('server')) {
                     try {
                         Toast.show({
                             type: 'error',
@@ -112,9 +124,7 @@ api.interceptors.response.use(
         } else if (error.request) {
             // Request made but no response (network timeout or offline)
             console.error('API No Response:', error.message);
-            const now = Date.now();
-            if (now - lastToastErrorAt > 5000) {
-                lastToastErrorAt = now;
+            if (shouldShowToast('connection')) {
                 try {
                     Toast.show({
                         type: 'error',

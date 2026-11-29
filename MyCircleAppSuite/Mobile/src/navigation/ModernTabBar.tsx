@@ -104,6 +104,7 @@ const ModernTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => 
                                 type: 'tabPress',
                                 target: route.key,
                                 canPreventDefault: true,
+                                data: { behavior: { scrollToTop: true, popToTop: true } },
                             });
 
                             if (!isFocused && !event.defaultPrevented) {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { prependPostToFeed, usePosts } from '../hooks/usePosts';
+import { useTabPressScrollToTop } from '../hooks/useTabPressScrollToTop';
 import { useQueryClient } from '@tanstack/react-query';
 import { View, Text, ActivityIndicator, TextInput, ScrollView, TouchableOpacity, StyleSheet, Modal, RefreshControl, Image } from 'react-native';
 
@@ -82,6 +83,8 @@ const FeedScreen = ({ navigation, route }: any) => {
     // the map marker through injectJavaScript.
     const [queryLocation, setQueryLocation] = useState<{ lat: number; lng: number } | null>(null);
     const lastQueryLocationAtRef = useRef(0);
+    const listRef = useRef<any>(null);
+    useTabPressScrollToTop(navigation, listRef);
 
     useEffect(() => {
         if (!userLocation) {
@@ -117,7 +120,6 @@ const FeedScreen = ({ navigation, route }: any) => {
     const [availableLocations, setAvailableLocations] = useState<string[]>(['All']);
     const [showLocationModal, setShowLocationModal] = useState(false);
     const [isNearby, setIsNearby] = useState(false);
-    const [, setNearbyLoading] = useState(false);
 
     // Distance filter (radius in km)
     const [distanceRadius, setDistanceRadius] = useState<number>(DEFAULT_DISTANCE_RADIUS); // Default 50km (All)
@@ -289,7 +291,6 @@ const FeedScreen = ({ navigation, route }: any) => {
 
     const handleNearbyToggle = async () => {
         if (!isNearby) {
-            setNearbyLoading(true);
             try {
                 const coords = await requestLocation();
                 if (coords) {
@@ -301,8 +302,6 @@ const FeedScreen = ({ navigation, route }: any) => {
                 }
             } catch {
                 showError('Unable to retrieve location');
-            } finally {
-                setNearbyLoading(false);
             }
         } else {
             setIsNearby(false);
@@ -483,6 +482,7 @@ const FeedScreen = ({ navigation, route }: any) => {
 
         return (
             <FlashList
+                ref={listRef}
                 data={filteredPosts}
                 keyExtractor={(item: any) => item._id}
                 numColumns={1}

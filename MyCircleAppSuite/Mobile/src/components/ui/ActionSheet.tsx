@@ -23,6 +23,12 @@ interface ActionSheetProps {
 
 const ActionSheet: React.FC<ActionSheetProps> = ({ visible, onClose, title, description, actions }) => {
     const { colors } = useTheme();
+    const cancelAction = actions.find((action) => action.isCancel);
+    const cancelLabel = cancelAction?.label || 'Cancel';
+    const handleCancel = () => {
+        onClose();
+        if (cancelAction) setTimeout(cancelAction.onPress, 100);
+    };
 
     if (!visible) return null;
 
@@ -30,10 +36,10 @@ const ActionSheet: React.FC<ActionSheetProps> = ({ visible, onClose, title, desc
         <Modal
             transparent
             visible={visible}
-            onRequestClose={onClose}
+            onRequestClose={handleCancel}
             animationType="fade"
         >
-            <TouchableWithoutFeedback onPress={onClose}>
+            <TouchableWithoutFeedback onPress={handleCancel}>
                 <View style={[styles.overlay, { backgroundColor: 'rgba(0,0,0,0.7)' }]}>
                     <TouchableWithoutFeedback>
                         <View style={[styles.container, { backgroundColor: colors.card, borderColor: colors.border }]} accessibilityViewIsModal={true}>
@@ -78,13 +84,13 @@ const ActionSheet: React.FC<ActionSheetProps> = ({ visible, onClose, title, desc
 
                             {/* Cancel Button */}
                             <TouchableOpacity
-                                onPress={onClose}
+                                onPress={handleCancel}
                                 accessibilityRole="button"
-                                accessibilityLabel="Cancel"
+                                accessibilityLabel={cancelLabel}
                                 hitSlop={ACCESSIBILITY_HIT_SLOP}
                                 style={[styles.cancelButton, { backgroundColor: colors.background, marginTop: 12 }]}
                             >
-                                <Text style={[styles.cancelLabel, { color: colors.text }]}>Cancel</Text>
+                                <Text style={[styles.cancelLabel, { color: colors.text }]}>{cancelLabel}</Text>
                             </TouchableOpacity>
                             <SafeAreaView edges={['bottom']} />
                         </View>

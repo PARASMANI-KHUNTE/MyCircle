@@ -6,7 +6,6 @@ interface GlassViewProps {
     style?: ViewStyle | ViewStyle[];
     intensity?: number; // Simulated opacity, normally 3-5 for Stitch style
     borderRadius?: number;
-    variant?: 'light' | 'dark';
 }
 
 const GlassView = ({
@@ -14,13 +13,10 @@ const GlassView = ({
     style,
     intensity = 3,
     borderRadius = 24,
-    variant = 'dark'
 }: GlassViewProps) => {
 
     // Precise reference colors from Stitch: rgba(255, 255, 255, 0.03)
-    const backgroundColor = variant === 'dark'
-        ? `rgba(255, 255, 255, ${intensity / 100})`
-        : `rgba(255, 255, 255, ${intensity / 100})`;
+    const backgroundColor = `rgba(255, 255, 255, ${intensity / 100})`;
 
     const borderColor = 'rgba(255, 255, 255, 0.08)';
 

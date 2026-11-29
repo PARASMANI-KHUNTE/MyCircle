@@ -23,7 +23,7 @@ jest.mock('react-native-toast-message', () => ({
 
 import * as Keychain from 'react-native-keychain';
 import Toast from 'react-native-toast-message';
-import { setUnauthorizedHandler } from '../src/services/api';
+import { normalizeBaseUrl, setUnauthorizedHandler } from '../src/services/api';
 
 const axiosMock = jest.requireMock('axios') as any;
 const requestHandler = axiosMock.__mockRequestUse.mock.calls[0][0] as (config: any) => Promise<any>;
@@ -35,6 +35,12 @@ const makeError = (status: number): any => ({
     config: { method: 'get', url: '/test' },
     response: { status, data: {} },
     message: `Request failed with status code ${status}`,
+});
+
+const makeConnectionError = (): any => ({
+    config: { method: 'get', url: '/test' },
+    request: {},
+    message: 'Network Error',
 });
 
 describe('api interceptors', () => {
@@ -108,5 +114,37 @@ describe('api interceptors', () => {
         jest.setSystemTime(105_001);
         await expect(responseErrorHandler(makeError(500))).rejects.toMatchObject({ response: { status: 500 } });
         expect(showToast).toHaveBeenCalledTimes(2);
+    });
+
+    it('throttles server and connection toasts independently', async () => {
+        jest.setSystemTime(200_000);
+        await expect(responseErrorHandler(makeError(500))).rejects.toMatchObject({ response: { status: 500 } });
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ text1: 'Server Error' }));
+
+        jest.setSystemTime(200_100);
+        await expect(responseErrorHandler(makeConnectionError())).rejects.toMatchObject({ message: 'Network Error' });
+        expect(showToast).toHaveBeenCalledTimes(2);
+        expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ text1: 'Connection Error' }));
+
+        jest.setSystemTime(204_000);
+        await expect(responseErrorHandler(makeConnectionError())).rejects.toMatchObject({ message: 'Network Error' });
+        expect(showToast).toHaveBeenCalledTimes(2);
+
+        jest.setSystemTime(205_101);
+        await expect(responseErrorHandler(makeConnectionError())).rejects.toMatchObject({ message: 'Network Error' });
+        expect(showToast).toHaveBeenCalledTimes(3);
+    });
+});
+
+describe('normalizeBaseUrl', () => {
+    it('appends /api once for plain, trailing-slash and padded values', () => {
+        expect(normalizeBaseUrl()).toBe('');
+        expect(normalizeBaseUrl('https://example.com')).toBe('https://example.com/api');
+        expect(normalizeBaseUrl('https://example.com/')).toBe('https://example.com/api');
+        expect(normalizeBaseUrl('https://example.com/api')).toBe('https://example.com/api');
+        expect(normalizeBaseUrl('https://example.com/api/')).toBe('https://example.com/api');
+        expect(normalizeBaseUrl('https://example.com/api//')).toBe('https://example.com/api');
+        expect(normalizeBaseUrl('  https://example.com/api/  ')).toBe('https://example.com/api');
     });
 });

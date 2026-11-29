@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { appThemes, themeTokens, ThemeMode, AppColors, AppTheme } from '../theme/theme';
@@ -24,25 +24,36 @@ type ThemeContextType = {
 };
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+const BOOTSTRAP_BACKGROUND = '#0b1120';
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     const systemScheme = useColorScheme();
     const [theme, setThemeState] = useState<ThemeMode>(systemScheme === 'dark' ? 'dark' : 'light');
+    const [isReady, setIsReady] = useState(false);
 
     useEffect(() => {
-        void loadTheme();
-    }, []);
+        let active = true;
 
-    const loadTheme = async () => {
-        try {
-            const savedTheme = await AsyncStorage.getItem('app_theme');
-            if (savedTheme === 'dark' || savedTheme === 'light') {
-                setThemeState(savedTheme);
+        const loadTheme = async () => {
+            try {
+                const savedTheme = await AsyncStorage.getItem('app_theme');
+                if (savedTheme === 'dark' || savedTheme === 'light') {
+                    setThemeState(savedTheme);
+                }
+            } catch (error) {
+                console.error('Failed to load theme', error);
+            } finally {
+                if (active) {
+                    setIsReady(true);
+                }
             }
-        } catch (error) {
-            console.error('Failed to load theme', error);
-        }
-    };
+        };
+
+        void loadTheme();
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const setTheme = async (newTheme: ThemeMode) => {
         setThemeState(newTheme);
@@ -64,6 +75,14 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
         neon: appTheme.colors.primary,
     };
 
+    if (!isReady) {
+        return (
+            <View style={styles.bootstrap}>
+                <StatusBar barStyle="light-content" />
+            </View>
+        );
+    }
+
     return (
         <ThemeContext.Provider
             value={{
@@ -84,6 +103,13 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
         </ThemeContext.Provider>
     );
 };
+
+const styles = StyleSheet.create({
+    bootstrap: {
+        flex: 1,
+        backgroundColor: BOOTSTRAP_BACKGROUND,
+    },
+});
 
 export const useTheme = () => {
     const context = useContext(ThemeContext);

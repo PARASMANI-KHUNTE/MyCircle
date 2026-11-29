@@ -49,12 +49,17 @@ const AlertHost = () => {
         setCurrentAlert(null);
 
         setTimeout(() => {
-            if (button?.onPress) {
-                button.onPress();
-            } else {
-                activeAlert?.options?.onDismiss?.();
+            try {
+                if (button?.onPress) {
+                    button.onPress();
+                } else {
+                    activeAlert?.options?.onDismiss?.();
+                }
+            } finally {
+                if (!currentRef.current) {
+                    showNext();
+                }
             }
-            showNext();
         }, 0);
     }, [showNext]);
 

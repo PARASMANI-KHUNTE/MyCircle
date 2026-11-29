@@ -11,17 +11,53 @@ import {
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react-native';
 import { navigationRef } from '../../services/navigationService';
 
+export type ErrorBoundaryColors = {
+    background: string;
+    text: string;
+    mutedText: string;
+    danger: string;
+    dangerSoft: string;
+    border: string;
+    primary: string;
+    onPrimary: string;
+    secondaryBackground: string;
+    secondaryText: string;
+    debugBackground: string;
+    debugText: string;
+};
+
+export type ErrorBoundaryHomeRoute = 'Landing' | 'MainTabs';
+
 interface Props {
     children: ReactNode;
     fallback?: ((error: Error, resetError: () => void) => ReactNode) | ReactNode;
     onError?: (error: Error, errorInfo: ErrorInfo) => void;
+    homeRoute?: ErrorBoundaryHomeRoute;
+    colors?: Partial<ErrorBoundaryColors>;
+    isDark?: boolean;
 }
 
 interface State {
     hasError: boolean;
     error: Error | null;
     errorInfo: ErrorInfo | null;
+    resetCount: number;
 }
+
+const defaultColors: ErrorBoundaryColors = {
+    background: '#0b1120',
+    text: '#f8fafc',
+    mutedText: '#94a3b8',
+    danger: '#f87171',
+    dangerSoft: 'rgba(239, 68, 68, 0.12)',
+    border: 'rgba(148, 163, 184, 0.2)',
+    primary: '#6366f1',
+    onPrimary: '#ffffff',
+    secondaryBackground: 'rgba(30, 41, 59, 0.8)',
+    secondaryText: '#cbd5e1',
+    debugBackground: 'rgba(15, 23, 42, 0.85)',
+    debugText: '#cbd5e1',
+};
 
 export class ErrorBoundary extends Component<Props, State> {
     constructor(props: Props) {
@@ -30,6 +66,7 @@ export class ErrorBoundary extends Component<Props, State> {
             hasError: false,
             error: null,
             errorInfo: null,
+            resetCount: 0,
         };
     }
 
@@ -46,7 +83,12 @@ export class ErrorBoundary extends Component<Props, State> {
     }
 
     resetError = () => {
-        this.setState({ hasError: false, error: null, errorInfo: null });
+        this.setState((state) => ({
+            hasError: false,
+            error: null,
+            errorInfo: null,
+            resetCount: state.resetCount + 1,
+        }));
     };
 
     handleGoHome = () => {
@@ -55,7 +97,7 @@ export class ErrorBoundary extends Component<Props, State> {
             if (navigationRef.isReady()) {
                 navigationRef.reset({
                     index: 0,
-                    routes: [{ name: 'MainTabs' as any }],
+                    routes: [{ name: this.props.homeRoute || 'Landing' } as any],
                 });
             }
         } catch (e) {
@@ -72,28 +114,43 @@ export class ErrorBoundary extends Component<Props, State> {
                 return this.props.fallback;
             }
 
+            const palette = { ...defaultColors, ...this.props.colors };
+
             return (
-                <SafeAreaView style={styles.container}>
-                    <StatusBar barStyle="light-content" />
+                <SafeAreaView
+                    testID="error-boundary-fallback"
+                    style={[styles.container, { backgroundColor: palette.background }]}
+                >
+                    <StatusBar barStyle={this.props.isDark === false ? 'dark-content' : 'light-content'} />
                     <View style={styles.content}>
-                        <View style={styles.iconContainer}>
-                            <AlertTriangle size={42} color="#f87171" />
+                        <View style={[styles.iconContainer, {
+                            backgroundColor: palette.dangerSoft,
+                            borderColor: palette.danger,
+                        }]}
+                        >
+                            <AlertTriangle size={42} color={palette.danger} />
                         </View>
 
-                        <Text style={styles.title}>Something went wrong</Text>
-                        <Text style={styles.subtitle}>
+                        <Text style={[styles.title, { color: palette.text }]}>Something went wrong</Text>
+                        <Text style={[styles.subtitle, { color: palette.mutedText }]}>
                             We encountered an unexpected issue while displaying this page. Don't worry, your data is safe.
                         </Text>
 
                         {__DEV__ && this.state.error && (
-                            <View style={styles.devErrorBox}>
-                                <Text style={styles.devErrorTitle}>Debug Info: {this.state.error.name}</Text>
+                            <View style={[styles.devErrorBox, {
+                                backgroundColor: palette.debugBackground,
+                                borderColor: palette.danger,
+                            }]}
+                            >
+                                <Text style={[styles.devErrorTitle, { color: palette.danger }]}>
+                                    Debug Info: {this.state.error.name}
+                                </Text>
                                 <ScrollView style={styles.devScrollView} nestedScrollEnabled>
-                                    <Text style={styles.devErrorText}>
+                                    <Text style={[styles.devErrorText, { color: palette.debugText }]}>
                                         {this.state.error.message}
                                     </Text>
                                     {this.state.errorInfo?.componentStack && (
-                                        <Text style={styles.devStackText}>
+                                        <Text style={[styles.devStackText, { color: palette.mutedText }]}>
                                             {this.state.errorInfo.componentStack.trim()}
                                         </Text>
                                     )}
@@ -103,21 +160,30 @@ export class ErrorBoundary extends Component<Props, State> {
 
                         <View style={styles.buttonRow}>
                             <TouchableOpacity
-                                style={styles.secondaryButton}
+                                testID="error-boundary-home-button"
+                                style={[styles.secondaryButton, {
+                                    backgroundColor: palette.secondaryBackground,
+                                    borderColor: palette.border,
+                                }]}
                                 onPress={this.handleGoHome}
                                 activeOpacity={0.8}
                             >
-                                <Home size={18} color="#94a3b8" style={styles.buttonIcon} />
-                                <Text style={styles.secondaryButtonText}>Return Home</Text>
+                                <Home size={18} color={palette.secondaryText} style={styles.buttonIcon} />
+                                <Text style={[styles.secondaryButtonText, { color: palette.secondaryText }]}>
+                                    Return Home
+                                </Text>
                             </TouchableOpacity>
 
                             <TouchableOpacity
-                                style={styles.primaryButton}
+                                testID="error-boundary-retry-button"
+                                style={[styles.primaryButton, { backgroundColor: palette.primary }]}
                                 onPress={this.resetError}
                                 activeOpacity={0.8}
                             >
-                                <RefreshCw size={18} color="#ffffff" style={styles.buttonIcon} />
-                                <Text style={styles.primaryButtonText}>Try Again</Text>
+                                <RefreshCw size={18} color={palette.onPrimary} style={styles.buttonIcon} />
+                                <Text style={[styles.primaryButtonText, { color: palette.onPrimary }]}>
+                                    Try Again
+                                </Text>
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -125,7 +191,7 @@ export class ErrorBoundary extends Component<Props, State> {
             );
         }
 
-        return this.props.children;
+        return <React.Fragment key={this.state.resetCount}>{this.props.children}</React.Fragment>;
     }
 }
 

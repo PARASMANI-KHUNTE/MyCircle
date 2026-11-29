@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NavigationContainer } from '@react-navigation/native';
@@ -109,18 +109,34 @@ const RootNavigator = () => {
 
 const MainContent = () => {
     const [showStartup, setShowStartup] = useState(true);
-    const { appTheme } = useTheme();
+    const { appTheme, colors } = useTheme();
+    const { isAuthenticated } = useAuth();
+    const handleStartupComplete = useCallback(() => setShowStartup(false), []);
 
     if (showStartup) {
         return (
-            <StartupAnimation
-                onComplete={() => setShowStartup(false)}
-            />
+            <StartupAnimation onComplete={handleStartupComplete} />
         );
     }
 
     return (
-        <ErrorBoundary>
+        <ErrorBoundary
+            homeRoute={isAuthenticated ? 'MainTabs' : 'Landing'}
+            isDark={appTheme.isDark}
+            colors={{
+                background: colors.background,
+                text: colors.text,
+                mutedText: colors.textSecondary,
+                dangerSoft: colors.dangerSoft,
+                border: colors.borderSoft,
+                primary: colors.primary,
+                onPrimary: colors.white,
+                secondaryBackground: colors.elevated,
+                secondaryText: colors.text,
+                debugBackground: colors.card,
+                debugText: colors.text,
+            }}
+        >
             <NavigationContainer ref={navigationRef} theme={getNavigationTheme(appTheme)}>
                 <RootNavigator />
             </NavigationContainer>

@@ -14,6 +14,7 @@ interface ThemedAlertProps {
     isDestructive?: boolean;
     confirmDisabled?: boolean;
     confirmLoading?: boolean;
+    hideCancel?: boolean;
 }
 
 const ThemedAlert = ({
@@ -27,6 +28,7 @@ const ThemedAlert = ({
     isDestructive = false,
     confirmDisabled = false,
     confirmLoading = false,
+    hideCancel = false,
 }: ThemedAlertProps) => {
     const confirmUnavailable = confirmDisabled || confirmLoading;
     const { colors, shadow } = useTheme();
@@ -41,14 +43,17 @@ const ThemedAlert = ({
                     <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
                     <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
 
-                    <View style={styles.buttonContainer}>
-                        <TouchableOpacity
-                            onPress={onCancel}
-                            disabled={confirmLoading}
-                            style={[styles.cancelButton, confirmLoading && styles.disabledButton]}
-                        >
-                            <Text style={[styles.cancelText, { color: colors.text }]}>{cancelText}</Text>
-                        </TouchableOpacity>
+                    <View style={[styles.buttonContainer, hideCancel && styles.buttonContainerSingle]}>
+                        {!hideCancel && (
+                            <TouchableOpacity
+                                onPress={onCancel}
+                                disabled={confirmLoading}
+                                style={[styles.cancelButton, confirmLoading && styles.disabledButton]}
+                                testID="themed-alert-cancel"
+                            >
+                                <Text style={[styles.cancelText, { color: colors.text }]}>{cancelText}</Text>
+                            </TouchableOpacity>
+                        )}
                         <TouchableOpacity
                             onPress={onConfirm}
                             disabled={confirmUnavailable}
@@ -57,6 +62,7 @@ const ThemedAlert = ({
                                 { backgroundColor: isDestructive ? colors.danger : colors.primary },
                                 confirmUnavailable && styles.disabledButton,
                             ]}
+                            testID="themed-alert-confirm"
                         >
                             <Text style={[styles.confirmText, { color: colors.white }]}>
                                 {confirmLoading ? 'Working…' : confirmText}
@@ -97,6 +103,9 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
+    },
+    buttonContainerSingle: {
+        justifyContent: 'flex-end',
     },
     cancelButton: {
         paddingVertical: 12,

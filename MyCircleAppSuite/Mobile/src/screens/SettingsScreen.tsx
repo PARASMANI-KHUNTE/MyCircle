@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { Bell, ChevronRight, HelpCircle, MessageSquare, Moon, RefreshCw, Shield, Sun, Trash2, UserX } from 'lucide-react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { ChevronRight, HelpCircle, MessageSquare, Moon, RefreshCw, Shield, Sun, Trash2, UserX } from 'lucide-react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import AppScreen from '../components/layout/AppScreen';
@@ -10,11 +10,67 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
 import { checkForAppUpdate, UpdateStatusState } from '../services/updateService';
+import { getAppVersion } from '../utils/appVersion';
+
+type SettingIcon = React.ComponentType<{ size?: number; color?: string }>;
+
+interface SettingItemProps {
+    icon: SettingIcon;
+    label: string;
+    colors: ReturnType<typeof useTheme>['colors'];
+    value?: boolean;
+    onValueChange?: (value: boolean) => void;
+    onPress?: () => void;
+    disabled?: boolean;
+    busy?: boolean;
+    testID?: string;
+    labelTestID?: string;
+}
+
+const SettingItem = ({
+    icon: Icon,
+    label,
+    colors,
+    value,
+    onValueChange,
+    onPress,
+    disabled = false,
+    busy = false,
+    testID,
+    labelTestID,
+}: SettingItemProps) => (
+    <TouchableOpacity
+        testID={testID}
+        activeOpacity={onPress && !disabled ? 0.85 : 1}
+        onPress={disabled ? undefined : onPress}
+        disabled={!onPress || disabled}
+        accessibilityRole={typeof value === 'boolean' && onValueChange ? 'switch' : 'button'}
+        style={[styles.settingItem, { borderColor: colors.borderSoft }]}
+    >
+        <View style={styles.settingLeft}>
+            <View style={[styles.iconContainer, { backgroundColor: colors.backdrop, borderColor: colors.borderSoft }]}>
+                <Icon size={20} color={colors.textSecondary} />
+            </View>
+            <Text testID={labelTestID} style={[styles.settingLabel, { color: colors.text }]}>{label}</Text>
+        </View>
+        {typeof value === 'boolean' && onValueChange ? (
+            <Switch
+                value={value}
+                onValueChange={onValueChange}
+                trackColor={{ false: colors.elevated, true: colors.primary }}
+                thumbColor={colors.white}
+            />
+        ) : busy ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+        ) : (
+            <ChevronRight size={20} color={colors.textSecondary} />
+        )}
+    </TouchableOpacity>
+);
 
 const SettingsScreen = ({ navigation }: any) => {
     const { logout, isAdmin } = useAuth() as any;
     const { theme, toggleTheme, colors } = useTheme();
-    const [notifications, setNotifications] = useState({ push: true });
     const [updateStatus, setUpdateStatus] = useState<string>('');
     const [isCheckingUpdate, setIsCheckingUpdate] = useState<boolean>(false);
     const [isDeletingAccount, setIsDeletingAccount] = useState<boolean>(false);
@@ -25,6 +81,7 @@ const SettingsScreen = ({ navigation }: any) => {
         confirmText: string;
         onConfirm: () => void;
         isDestructive: boolean;
+        hideCancel: boolean;
     }>({
         visible: false,
         title: '',
@@ -32,26 +89,48 @@ const SettingsScreen = ({ navigation }: any) => {
         confirmText: 'Confirm',
         onConfirm: () => { },
         isDestructive: false,
+        hideCancel: false,
     });
 
+    const closeAlert = () => setAlertConfig(prev => ({ ...prev, visible: false }));
+
     const handleCheckUpdate = async () => {
+        if (isCheckingUpdate) return;
+
         setIsCheckingUpdate(true);
         setUpdateStatus('Checking for updates...');
-        const result = await checkForAppUpdate({
-            isManual: true,
-            onStatusChange: (state: UpdateStatusState) => {
-                setUpdateStatus(state.statusText);
-            },
-        });
-        setIsCheckingUpdate(false);
-        setAlertConfig({
-            visible: true,
-            title: result.success ? 'App Updates' : 'Update Check',
-            message: result.message,
-            confirmText: 'OK',
-            isDestructive: false,
-            onConfirm: () => setAlertConfig(prev => ({ ...prev, visible: false })),
-        });
+        try {
+            const result = await checkForAppUpdate({
+                isManual: true,
+                onStatusChange: (state: UpdateStatusState) => {
+                    setUpdateStatus(state.statusText);
+                },
+            });
+            setUpdateStatus(result.message);
+            setAlertConfig({
+                visible: true,
+                title: result.success ? 'App Updates' : 'Update Check',
+                message: result.message,
+                confirmText: 'OK',
+                isDestructive: false,
+                hideCancel: true,
+                onConfirm: closeAlert,
+            });
+        } catch (error: any) {
+            const message = error?.message || 'We could not check for updates. Please try again.';
+            setUpdateStatus(message);
+            setAlertConfig({
+                visible: true,
+                title: 'Update Check',
+                message,
+                confirmText: 'OK',
+                isDestructive: false,
+                hideCancel: true,
+                onConfirm: closeAlert,
+            });
+        } finally {
+            setIsCheckingUpdate(false);
+        }
     };
 
     const performDeleteAccount = async () => {
@@ -66,8 +145,9 @@ const SettingsScreen = ({ navigation }: any) => {
                 message: 'Your account and associated data have been removed.',
                 confirmText: 'OK',
                 isDestructive: false,
+                hideCancel: true,
                 onConfirm: () => {
-                    setAlertConfig(prev => ({ ...prev, visible: false }));
+                    closeAlert();
                     void logout();
                 },
             });
@@ -79,7 +159,8 @@ const SettingsScreen = ({ navigation }: any) => {
                     'We could not delete your account. Please try again.',
                 confirmText: 'OK',
                 isDestructive: false,
-                onConfirm: () => setAlertConfig(prev => ({ ...prev, visible: false })),
+                hideCancel: true,
+                onConfirm: closeAlert,
             });
         } finally {
             setIsDeletingAccount(false);
@@ -93,49 +174,12 @@ const SettingsScreen = ({ navigation }: any) => {
             message: 'This action is permanent. All your posts and messages will be removed.',
             confirmText: 'Delete',
             isDestructive: true,
+            hideCancel: false,
             onConfirm: () => {
                 void performDeleteAccount();
             },
         });
     };
-
-    const SettingItem = ({
-        icon: Icon,
-        label,
-        value,
-        onValueChange,
-        onPress,
-    }: {
-        icon: typeof Bell;
-        label: string;
-        value?: boolean;
-        onValueChange?: (value: boolean) => void;
-        onPress?: () => void;
-    }) => (
-        <TouchableOpacity
-            activeOpacity={onPress ? 0.85 : 1}
-            onPress={onPress}
-            disabled={!onPress}
-            style={[styles.settingItem, { borderColor: colors.borderSoft }]}
-        >
-            <View style={styles.settingLeft}>
-                <View style={[styles.iconContainer, { backgroundColor: colors.backdrop, borderColor: colors.borderSoft }]}>
-                    <Icon size={20} color={colors.textSecondary} />
-                </View>
-                <Text style={[styles.settingLabel, { color: colors.text }]}>{label}</Text>
-            </View>
-            {typeof value === 'boolean' && onValueChange ? (
-                <Switch
-                    value={value}
-                    onValueChange={onValueChange}
-                    trackColor={{ false: colors.elevated, true: colors.primary }}
-                    thumbColor={colors.white}
-                />
-            ) : (
-                <ChevronRight size={20} color={colors.textSecondary} />
-            )}
-        </TouchableOpacity>
-    );
 
     return (
         <AppScreen>
@@ -154,24 +198,11 @@ const SettingsScreen = ({ navigation }: any) => {
                 <Animated.View entering={FadeInDown.delay(250).duration(800).springify()}>
                     <View style={[styles.group, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft }]}>
                         <SettingItem
+                            colors={colors}
                             icon={theme === 'dark' ? Moon : Sun}
                             label="Dark Mode"
                             value={theme === 'dark'}
                             onValueChange={toggleTheme}
-                        />
-                    </View>
-                </Animated.View>
-
-                <Animated.View entering={FadeInDown.delay(300).duration(800).springify()} style={styles.sectionHeader}>
-                    <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Notifications</Text>
-                </Animated.View>
-                <Animated.View entering={FadeInDown.delay(350).duration(800).springify()}>
-                    <View style={[styles.group, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft }]}>
-                        <SettingItem
-                            icon={Bell}
-                            label="Push Notifications"
-                            value={notifications.push}
-                            onValueChange={(value) => setNotifications({ push: value })}
                         />
                     </View>
                 </Animated.View>
@@ -182,11 +213,13 @@ const SettingsScreen = ({ navigation }: any) => {
                 <Animated.View entering={FadeInDown.delay(425).duration(800).springify()}>
                     <View style={[styles.group, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft }]}>
                         <SettingItem
+                            colors={colors}
                             icon={HelpCircle}
                             label="Help & Support"
                             onPress={() => navigation.navigate('Support', { type: 'help' })}
                         />
                         <SettingItem
+                            colors={colors}
                             icon={MessageSquare}
                             label="Send Feedback"
                             onPress={() => navigation.navigate('Support', { type: 'feedback' })}
@@ -200,11 +233,21 @@ const SettingsScreen = ({ navigation }: any) => {
                 <Animated.View entering={FadeInDown.delay(450).duration(800).springify()}>
                     <View style={[styles.group, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft }]}>
                         <SettingItem
+                            colors={colors}
                             icon={RefreshCw}
-                            label={isCheckingUpdate ? 'Checking for updates...' : (updateStatus || 'Check for Updates')}
+                            label="Check for Updates"
+                            labelTestID="settings-update-label"
+                            testID="settings-update-row"
                             onPress={handleCheckUpdate}
+                            disabled={isCheckingUpdate}
+                            busy={isCheckingUpdate}
                         />
                     </View>
+                    {!!updateStatus && (
+                        <Text testID="settings-update-status" style={[styles.statusText, { color: colors.textSecondary }]}>
+                            {updateStatus}
+                        </Text>
+                    )}
                 </Animated.View>
 
                 <Animated.View entering={FadeInDown.delay(500).duration(800).springify()} style={styles.sectionHeader}>
@@ -213,6 +256,7 @@ const SettingsScreen = ({ navigation }: any) => {
                 <Animated.View entering={FadeInDown.delay(450).duration(800).springify()}>
                     <View style={[styles.group, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft }]}>
                         <SettingItem
+                            colors={colors}
                             icon={UserX}
                             label="Blocked Users"
                             onPress={() => navigation.navigate('BlockedUsers')}
@@ -228,6 +272,7 @@ const SettingsScreen = ({ navigation }: any) => {
                         <Animated.View entering={FadeInDown.delay(500).duration(800).springify()}>
                             <View style={[styles.group, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft }]}>
                                 <SettingItem
+                                    colors={colors}
                                     icon={Shield}
                                     label="Admin Panel"
                                     onPress={() => navigation.navigate('AdminDashboard')}
@@ -261,7 +306,9 @@ const SettingsScreen = ({ navigation }: any) => {
 
                 <Animated.View entering={FadeInDown.delay(600).duration(800).springify()} style={styles.footer}>
                     <Image source={require('../assets/logo.png')} style={styles.footerLogo} resizeMode="contain" />
-                    <Text style={[styles.versionText, { color: colors.textSecondary }]}>MyCircle v1.0.0</Text>
+                    <Text testID="settings-version" style={[styles.versionText, { color: colors.textSecondary }]}>
+                        MyCircle v{getAppVersion()}
+                    </Text>
                     <Text style={[styles.copyrightText, { color: colors.textMuted }]}>Hyperlocal Community & Marketplace</Text>
                 </Animated.View>
             </ScrollView>
@@ -272,7 +319,8 @@ const SettingsScreen = ({ navigation }: any) => {
                 message={alertConfig.message}
                 confirmText={alertConfig.confirmText}
                 isDestructive={alertConfig.isDestructive}
-                onCancel={() => setAlertConfig(prev => ({ ...prev, visible: false }))}
+                hideCancel={alertConfig.hideCancel}
+                onCancel={closeAlert}
                 onConfirm={alertConfig.onConfirm}
             />
         </AppScreen>
@@ -326,6 +374,11 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: '600',
         marginLeft: 14,
+    },
+    statusText: {
+        marginTop: 8,
+        marginHorizontal: 4,
+        fontSize: 13,
     },
     deleteRow: {
         flexDirection: 'row',

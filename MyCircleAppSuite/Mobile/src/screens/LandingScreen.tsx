@@ -192,14 +192,6 @@ const LandingScreen = ({ navigation }: any) => {
                     </View>
                 </Animated.View>
 
-                {/* Footer */}
-                <View style={styles.footer}>
-                    <Text style={[styles.footerText, { color: colors.textMuted }]}>
-                        By continuing, you agree to our{' '}
-                        <Text style={[styles.footerLink, { color: colors.textSecondary }]}>Terms of Service</Text> and{' '}
-                        <Text style={[styles.footerLink, { color: colors.textSecondary }]}>Privacy Policy</Text>
-                    </Text>
-                </View>
             </ScrollView>
         </AppScreen>
     );
@@ -360,18 +352,6 @@ const styles = StyleSheet.create({
     signInLink: {
         fontSize: 14,
         fontWeight: '700',
-    },
-    footer: {
-        alignItems: 'center',
-        marginTop: 18,
-    },
-    footerText: {
-        fontSize: 11,
-        textAlign: 'center',
-        lineHeight: 16,
-    },
-    footerLink: {
-        fontWeight: '600',
     },
 });
 

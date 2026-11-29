@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import AppScreen from '../components/layout/AppScreen';
 import ScreenHeader from '../components/layout/ScreenHeader';
@@ -14,10 +14,20 @@ const CATEGORIES = ['spam', 'harassment', 'scam', 'impersonation', 'hate_speech'
 const SupportScreen = ({ navigation, route }: any) => {
     const { colors } = useTheme();
     const params = route.params || {};
-    const [type, setType] = useState<SupportType>(params.type || 'help');
+    const hasReportContext = Boolean(
+        params.subjectId ||
+        params.reportedUserId ||
+        (params.subjectType && params.subjectType !== 'other')
+    );
+    const initialType: SupportType = hasReportContext ? 'report' : params.type || 'help';
+    const [type, setType] = useState<SupportType>(initialType);
     const [message, setMessage] = useState('');
     const [category, setCategory] = useState('other');
     const [sending, setSending] = useState(false);
+
+    useEffect(() => {
+        setType(initialType);
+    }, [initialType]);
 
     const submit = async () => {
         if (message.trim().length < 3) {
@@ -47,82 +57,116 @@ const SupportScreen = ({ navigation, route }: any) => {
 
     return (
         <AppScreen>
-            <ScreenHeader title={type === 'report' ? 'Report' : type === 'feedback' ? 'Feedback' : 'Help'} onBack={() => navigation.goBack()} />
-            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                <View style={styles.typeRow}>
-                    {TYPES.map((option) => (
-                        <TouchableOpacity
-                            key={option}
-                            style={[
-                                styles.typeButton,
-                                { borderColor: colors.borderSoft, backgroundColor: type === option ? colors.primary : colors.cardSoft },
-                            ]}
-                            onPress={() => setType(option)}
-                        >
-                            <Text style={{ color: type === option ? colors.white : colors.text, fontWeight: '600', textTransform: 'capitalize' }}>
-                                {option}
-                            </Text>
-                        </TouchableOpacity>
-                    ))}
-                </View>
-
-                <Text style={[styles.label, { color: colors.text }]}>
-                    {type === 'report' ? 'What happened?' : type === 'feedback' ? 'Share your feedback' : 'How can we help?'}
-                </Text>
-                <TextInput
-                    value={message}
-                    onChangeText={setMessage}
-                    multiline
-                    maxLength={2000}
-                    placeholder={type === 'report' ? 'Describe the issue and include any useful details.' : 'Tell us what you need…'}
-                    placeholderTextColor={colors.textMuted}
-                    style={[styles.input, styles.textArea, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft, color: colors.text }]}
-                />
-
-                {type === 'report' && (
-                    <>
-                        <Text style={[styles.label, { color: colors.text }]}>Category</Text>
-                        <View style={styles.categoryRow}>
-                            {CATEGORIES.map((option) => (
+            <KeyboardAvoidingView
+                testID="support-keyboard-avoiding-view"
+                style={styles.flex}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            >
+                <ScreenHeader title={type === 'report' ? 'Report' : type === 'feedback' ? 'Feedback' : 'Help'} onBack={() => navigation.goBack()} />
+                <ScrollView
+                    style={styles.form}
+                    contentContainerStyle={styles.content}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                >
+                    <View style={styles.typeRow}>
+                        {TYPES.map((option) => {
+                            const locked = hasReportContext && option !== 'report';
+                            return (
                                 <TouchableOpacity
                                     key={option}
-                                    onPress={() => setCategory(option)}
+                                    testID={`support-type-${option}`}
+                                    disabled={locked}
                                     style={[
-                                        styles.categoryChip,
-                                        { borderColor: colors.borderSoft, backgroundColor: category === option ? colors.primary : colors.cardSoft },
+                                        styles.typeButton,
+                                        {
+                                            borderColor: colors.borderSoft,
+                                            backgroundColor: type === option ? colors.primary : colors.cardSoft,
+                                            opacity: locked ? 0.45 : 1,
+                                        },
                                     ]}
+                                    onPress={() => setType(option)}
                                 >
-                                    <Text style={{ color: category === option ? colors.white : colors.text, fontSize: 12 }}>
-                                        {option.replace('_', ' ')}
+                                    <Text style={{ color: type === option ? colors.white : colors.text, fontWeight: '600', textTransform: 'capitalize' }}>
+                                        {option}
                                     </Text>
                                 </TouchableOpacity>
-                            ))}
-                        </View>
-                    </>
-                )}
+                            );
+                        })}
+                    </View>
 
-                <TouchableOpacity
-                    style={[styles.submitButton, { backgroundColor: colors.primary, opacity: sending ? 0.6 : 1 }]}
-                    onPress={submit}
-                    disabled={sending}
-                >
-                    <Text style={{ color: colors.white, fontWeight: '700' }}>{sending ? 'Submitting…' : 'Submit'}</Text>
-                </TouchableOpacity>
-            </ScrollView>
+                    {hasReportContext && (
+                        <Text testID="support-context-note" style={[styles.contextNote, { color: colors.textSecondary }]}>
+                            This report is linked to the item you selected, so its type is locked.
+                        </Text>
+                    )}
+
+                    <Text style={[styles.label, { color: colors.text }]}>
+                        {type === 'report' ? 'What happened?' : type === 'feedback' ? 'Share your feedback' : 'How can we help?'}
+                    </Text>
+                    <TextInput
+                        testID="support-message-input"
+                        value={message}
+                        onChangeText={setMessage}
+                        multiline
+                        maxLength={2000}
+                        placeholder={type === 'report' ? 'Describe the issue and include any useful details.' : 'Tell us what you need…'}
+                        placeholderTextColor={colors.textMuted}
+                        style={[styles.input, styles.textArea, { backgroundColor: colors.cardSoft, borderColor: colors.borderSoft, color: colors.text }]}
+                    />
+
+                    {type === 'report' && (
+                        <>
+                            <Text style={[styles.label, { color: colors.text }]}>Category</Text>
+                            <View style={styles.categoryRow}>
+                                {CATEGORIES.map((option) => (
+                                    <TouchableOpacity
+                                        key={option}
+                                        onPress={() => setCategory(option)}
+                                        style={[
+                                            styles.categoryChip,
+                                            { borderColor: colors.borderSoft, backgroundColor: category === option ? colors.primary : colors.cardSoft },
+                                        ]}
+                                    >
+                                        <Text style={{ color: category === option ? colors.white : colors.text, fontSize: 12 }}>
+                                            {option.replace('_', ' ')}
+                                        </Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                        </>
+                    )}
+                </ScrollView>
+
+                <View style={[styles.footer, { borderColor: colors.borderSoft }]}>
+                    <TouchableOpacity
+                        testID="support-submit-button"
+                        style={[styles.submitButton, { backgroundColor: colors.primary, opacity: sending ? 0.6 : 1 }]}
+                        onPress={submit}
+                        disabled={sending}
+                    >
+                        <Text style={{ color: colors.white, fontWeight: '700' }}>{sending ? 'Submitting…' : 'Submit'}</Text>
+                    </TouchableOpacity>
+                </View>
+            </KeyboardAvoidingView>
         </AppScreen>
     );
 };
 
 const styles = StyleSheet.create({
-    content: { padding: 16, paddingBottom: 40 },
+    flex: { flex: 1 },
+    form: { flex: 1 },
+    content: { padding: 16, paddingBottom: 24 },
     typeRow: { flexDirection: 'row', gap: 8, marginBottom: 24 },
     typeButton: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999, borderWidth: 1 },
+    contextNote: { fontSize: 13, lineHeight: 18, marginBottom: 20 },
     label: { fontWeight: '700', marginBottom: 8, textTransform: 'capitalize' },
     input: { borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 15 },
     textArea: { minHeight: 140, textAlignVertical: 'top' },
     categoryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
     categoryChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
-    submitButton: { marginTop: 24, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
+    footer: { borderTopWidth: 1, paddingHorizontal: 16, paddingVertical: 12 },
+    submitButton: { borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
 });
 
 export default SupportScreen;

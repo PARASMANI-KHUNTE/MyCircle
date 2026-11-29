@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { usePagedList } from '../hooks/usePagedList';
 import PaginationFooter from '../components/ui/PaginationFooter';
-import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
+import { ACCESSIBILITY_HIT_SLOP, COMPACT_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const MyPostsScreen = ({ navigation }: any) => {
     const { colors } = useTheme();
@@ -114,7 +114,7 @@ const MyPostsScreen = ({ navigation }: any) => {
                         onPress={() => handleShowAnalytics(item)}
                         accessibilityRole="button"
                         accessibilityLabel={`View stats for ${item.title}`}
-                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        hitSlop={COMPACT_HIT_SLOP}
                         style={[styles.actionButton, styles.analyticsButton]}
                     >
                         <BarChart2 size={14} color="#8b5cf6" />
@@ -127,7 +127,7 @@ const MyPostsScreen = ({ navigation }: any) => {
                                 onPress={() => handleStatusChange(item._id, 'inactive')}
                                 accessibilityRole="button"
                                 accessibilityLabel={`Disable post ${item.title}`}
-                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                hitSlop={COMPACT_HIT_SLOP}
                                 style={[styles.actionButton, styles.inactiveButton]}
                             >
                                 <EyeOff size={14} color="#eab308" />
@@ -141,7 +141,7 @@ const MyPostsScreen = ({ navigation }: any) => {
                             accessibilityLabel={item.status === 'sold'
                                 ? `Relist post ${item.title}`
                                 : `Enable post ${item.title}`}
-                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            hitSlop={COMPACT_HIT_SLOP}
                             style={[styles.actionButton, styles.activeButton]}
                         >
                             <Eye size={14} color="#22c55e" />
@@ -188,7 +188,7 @@ const MyPostsScreen = ({ navigation }: any) => {
                             accessibilityRole="button"
                             accessibilityLabel={`Show ${f} posts`}
                             accessibilityState={accessibilityState(filter === f)}
-                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            hitSlop={COMPACT_HIT_SLOP}
                             style={[
                                 styles.filterItem,
                                 filter === f

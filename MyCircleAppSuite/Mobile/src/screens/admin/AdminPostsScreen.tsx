@@ -9,7 +9,7 @@ import { useAdminGate } from '../../hooks/useAdminGate';
 import { useAdminList } from '../../hooks/useAdminList';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { listAdminPosts, updatePostModeration } from '../../services/adminService';
-import { ACCESSIBILITY_HIT_SLOP } from '../../utils/accessibility';
+import { ACCESSIBILITY_HIT_SLOP, COMPACT_HIT_SLOP } from '../../utils/accessibility';
 
 const filters = ['visible', 'hidden', 'removed'] as const;
 const actions = [
@@ -132,7 +132,7 @@ const AdminPostsScreen = ({ navigation }: any) => {
                                 accessibilityRole="button"
                                 accessibilityLabel="Previous page"
                                 accessibilityState={{ disabled: page <= 1 }}
-                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                hitSlop={COMPACT_HIT_SLOP}
                             >
                                 <Text style={{ color: colors.text }}>Prev</Text>
                             </TouchableOpacity>
@@ -144,7 +144,7 @@ const AdminPostsScreen = ({ navigation }: any) => {
                                 accessibilityRole="button"
                                 accessibilityLabel="Next page"
                                 accessibilityState={{ disabled: page >= totalPages }}
-                                hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                hitSlop={COMPACT_HIT_SLOP}
                             >
                                 <Text style={{ color: colors.text }}>Next</Text>
                             </TouchableOpacity>

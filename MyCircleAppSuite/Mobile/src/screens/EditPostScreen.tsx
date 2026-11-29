@@ -461,7 +461,7 @@ const EditPostScreen = ({ navigation, route }: any) => {
                         onPress={() => setAcceptsBarter(!acceptsBarter)}
                         accessibilityRole="switch"
                         accessibilityLabel="Open to barter or favour"
-                        accessibilityState={accessibilityState(acceptsBarter)}
+                        accessibilityState={{ checked: acceptsBarter }}
                         hitSlop={ACCESSIBILITY_HIT_SLOP}
                     >
                         <View style={[styles.checkboxGlass, { borderColor: acceptsBarter ? '#af25f4' : 'rgba(255,255,255,0.2)', backgroundColor: acceptsBarter ? '#af25f4' : 'transparent' }]}>

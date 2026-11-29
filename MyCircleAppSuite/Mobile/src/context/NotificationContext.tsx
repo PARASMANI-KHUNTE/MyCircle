@@ -60,9 +60,15 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
     });
     const [unreadCount, setUnreadCount] = useState(0);
     const seenIdsRef = useRef<Set<string>>(new Set());
+    const pendingReadIdsRef = useRef<Set<string>>(new Set());
+    const notificationsRef = useRef(notifications);
     const wasAuthenticatedRef = useRef(false);
     const { socket } = useSocket();
     const { isAuthenticated, isLoading } = useAuth();
+
+    // Read-marking must not depend on the notifications array: consumers that
+    // do depend on it would otherwise re-run effects after every mutation.
+    notificationsRef.current = notifications;
 
     const fetchUnreadCount = useCallback(async () => {
         try {
@@ -142,20 +148,25 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
         };
     }, [socket, refresh, fetchUnreadCount, setNotifications]);
 
-    const markAsRead = async (id: string) => {
+    const markAsRead = useCallback(async (id: string) => {
+        if (pendingReadIdsRef.current.has(id)) return;
+        pendingReadIdsRef.current.add(id);
+
         try {
             await api.put(`/notifications/${id}/read`);
-            const wasUnread = notifications.some(n => n._id === id && !n.read);
+            const wasUnread = notificationsRef.current.some(n => n._id === id && !n.read);
             setNotifications(prev => prev.map(n => n._id === id ? { ...n, read: true } : n));
             if (wasUnread) {
                 setUnreadCount(prev => Math.max(0, prev - 1));
             }
         } catch (err) {
             console.error(err);
+        } finally {
+            pendingReadIdsRef.current.delete(id);
         }
-    };
+    }, [setNotifications]);
 
-    const markAllRead = async () => {
+    const markAllRead = useCallback(async () => {
         try {
             await api.put('/notifications/read-all');
             setNotifications(prev => prev.map(n => ({ ...n, read: true })));
@@ -163,18 +174,18 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
         } catch (err) {
             console.error(err);
         }
-    };
+    }, [setNotifications]);
 
-    const handleNotificationClick = (notification: Notification, navigation: any) => {
+    const handleNotificationClick = useCallback((notification: Notification, navigation: any) => {
         const route = getNotificationRoute(notification);
         if (!route) return;
 
         if (!notification.read) {
-            markAsRead(notification._id);
+            void markAsRead(notification._id);
         }
 
         navigation.navigate(route.name, route.params);
-    };
+    }, [markAsRead]);
 
     return (
         <NotificationContext.Provider value={{

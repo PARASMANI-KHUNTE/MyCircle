@@ -1,11 +1,12 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTheme } from '../context/ThemeContext';
+import type { AppColors } from '../theme/theme';
 import { View, Text, FlatList, TouchableOpacity, Image, ActivityIndicator, StyleSheet, StatusBar } from 'react-native';
 import { Alert, Linking } from 'react-native';
 import api from '../services/api';
 import { ensureConversationWithUser } from '../services/chat';
 import { getCurrentLocation } from '../utils/location';
-import { X, Check, MessageCircle, Trash2, BadgeCheck, MapPin, Navigation, Star } from 'lucide-react-native';
+import { X, Check, MessageCircle, Trash2, BadgeCheck, MapPin, Navigation, Star, ArrowLeft } from 'lucide-react-native';
 import { getAvatarUrl } from '../utils/avatar';
 import { applyCompletionResult } from '../utils/requestState';
 import RateRequestModal from '../components/ui/RateRequestModal';
@@ -39,29 +40,28 @@ const RequestsScreen = ({ navigation }: any) => {
         isDestructive: false,
     });
 
-    const themeStyles = {
-        container: { backgroundColor: colors.background },
-        text: { color: colors.text },
-        textSecondary: { color: colors.textSecondary },
-        card: { backgroundColor: colors.card, borderColor: colors.border },
-        border: { borderColor: colors.border },
-        highlight: { backgroundColor: colors.primary + '10' },
-        activeTab: { backgroundColor: colors.input },
-        inactiveTab: { backgroundColor: colors.card },
-        avatarBg: { backgroundColor: colors.input },
-        divider: { backgroundColor: colors.border }
-    };
+    const styles = useMemo(() => createStyles(colors), [colors]);
+    const hasLoadedRef = useRef(false);
+    const fetchSeqRef = useRef(0);
+    const canGoBack = typeof navigation?.canGoBack === 'function' ? navigation.canGoBack() : false;
 
     const fetchRequests = useCallback(async () => {
+        const seq = ++fetchSeqRef.current;
+        if (!hasLoadedRef.current) setLoading(true);
+
         try {
-            setLoading(true);
             const [receivedRes, sentRes] = await Promise.all([
                 api.get('/contacts/received'),
                 api.get('/contacts/sent')
             ]);
+            if (seq !== fetchSeqRef.current) return;
+
             setReceivedRequests(receivedRes.data);
             setSentRequests(sentRes.data);
+            hasLoadedRef.current = true;
         } catch (error) {
+            if (seq !== fetchSeqRef.current) return;
+
             console.error(error);
             setAlertConfig({
                 visible: true,
@@ -72,21 +72,32 @@ const RequestsScreen = ({ navigation }: any) => {
                 onConfirm: () => setAlertConfig(prev => ({ ...prev, visible: false }))
             });
         } finally {
-            setLoading(false);
+            if (seq === fetchSeqRef.current) setLoading(false);
         }
     }, []);
 
-    useFocusEffect(
-        useCallback(() => {
-            fetchRequests();
+    // Fetching is tied only to focus. Notification reads live in their own
+    // effect so a markAsRead state update can never refetch the request list.
+    useFocusEffect(useCallback(() => {
+        void fetchRequests();
+    }, [fetchRequests]));
 
-            // Mark related notifications as read
-            const relatedNotifications = notifications.filter(n =>
-                !n.read && (n.type === 'request' || n.type === 'approval' || n.type === 'request_received' || n.type === 'request_approved')
-            );
-            relatedNotifications.forEach(n => markAsRead(n._id));
-        }, [fetchRequests, markAsRead, notifications])
-    );
+    useEffect(() => {
+        const relatedNotifications = notifications.filter(n =>
+            !n.read && (n.type === 'request' || n.type === 'approval' || n.type === 'request_received' || n.type === 'request_approved')
+        );
+        if (relatedNotifications.length === 0) return;
+
+        relatedNotifications.forEach(n => { void markAsRead(n._id); });
+    }, [notifications, markAsRead]);
+
+    const handleBack = () => {
+        if (canGoBack) {
+            navigation.goBack();
+            return;
+        }
+        navigation.reset?.({ index: 0, routes: [{ name: 'MainTabs' }] });
+    };
 
     const handleAction = async (id: string, status: string) => {
         // Optimistic Update
@@ -259,7 +270,7 @@ const RequestsScreen = ({ navigation }: any) => {
 
         return (
             <Animated.View entering={FadeInDown.delay(index * 100).springify()}>
-                <View style={[styles.requestCard, themeStyles.card]}>
+                <View style={styles.requestCard}>
                     <View style={styles.cardHeader}>
                         {item.post.images && item.post.images[0] ? (
                             <Image source={{ uri: item.post.images[0] }} style={styles.postThumbnail} />
@@ -270,7 +281,7 @@ const RequestsScreen = ({ navigation }: any) => {
                         )}
                         <View style={styles.headerText}>
                             <TouchableOpacity onPress={() => navigation.navigate('PostDetails', { id: item.post._id })}>
-                                <Text style={[styles.postTitle, themeStyles.text]} numberOfLines={1}>{item.post.title}</Text>
+                                <Text testID="requests-post-title" style={styles.postTitle} numberOfLines={1}>{item.post.title}</Text>
                             </TouchableOpacity>
                             <View style={styles.metaRow}>
                                 <Text style={styles.postType}>{item.post.type}</Text>
@@ -281,7 +292,7 @@ const RequestsScreen = ({ navigation }: any) => {
                             onPress={() => handleDelete(item._id, 'clear')}
                             style={styles.deleteIcon}
                         >
-                            <Trash2 size={18} color="rgba(255,255,255,0.4)" />
+                            <Trash2 size={18} color={colors.textMuted} />
                         </TouchableOpacity>
                     </View>
 
@@ -293,7 +304,7 @@ const RequestsScreen = ({ navigation }: any) => {
                             style={styles.avatar}
                         />
                         <View style={{ marginLeft: 12, flex: 1 }}>
-                            <Text style={styles.userName}>{item.requester?.displayName}</Text>
+                            <Text testID="requests-user-name" style={styles.userName}>{item.requester?.displayName}</Text>
                             <Text style={styles.requestContext}>wants to contact you</Text>
                         </View>
                     </View>
@@ -304,14 +315,14 @@ const RequestsScreen = ({ navigation }: any) => {
                                 onPress={() => handleAction(item._id, 'rejected')}
                                 style={[styles.actionButton, styles.rejectButton]}
                             >
-                                <X size={16} color="#ef4444" />
+                                <X size={16} color={colors.danger} />
                                 <Text style={styles.rejectText}>Reject</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                                 onPress={() => handleAction(item._id, 'accepted')}
                                 style={[styles.actionButton, styles.approveButton]}
                             >
-                                <Check size={16} color="#10b981" />
+                                <Check size={16} color={colors.success} />
                                 <Text style={styles.approveText}>Accept</Text>
                             </TouchableOpacity>
                         </View>
@@ -333,7 +344,7 @@ const RequestsScreen = ({ navigation }: any) => {
                                         onPress={() => handleShareLocation(item._id)}
                                         style={styles.completeButton}
                                     >
-                                        <MapPin size={16} color="#10b981" />
+                                        <MapPin size={16} color={colors.success} />
                                         <Text style={styles.completeButtonText}>SHARE LOCATION (2H)</Text>
                                     </TouchableOpacity>
                                     {item.locationShare?.status === 'granted' && (
@@ -345,11 +356,11 @@ const RequestsScreen = ({ navigation }: any) => {
                                         onPress={() => openChat(item, item.requester._id)}
                                         style={styles.chatButtonNeon}
                                     >
-                                        <MessageCircle size={18} color="white" />
+                                        <MessageCircle size={18} color={colors.white} />
                                         <Text style={styles.chatButtonText}>START CHAT</Text>
                                     </TouchableOpacity>
                                     <TouchableOpacity onPress={() => handleComplete(item._id)} style={styles.completeButton}>
-                                        <BadgeCheck size={16} color="#10b981" />
+                                        <BadgeCheck size={16} color={colors.success} />
                                         <Text style={styles.completeButtonText}>MARK COMPLETE</Text>
                                     </TouchableOpacity>
                                 </View>
@@ -361,7 +372,7 @@ const RequestsScreen = ({ navigation }: any) => {
                                             onPress={() => setRatingRequest(item)}
                                             style={styles.rateButton}
                                         >
-                                            <Star size={16} color="#facc15" />
+                                            <Star size={16} color={colors.warning} />
                                             <Text style={styles.rateButtonText}>RATE WORK</Text>
                                         </TouchableOpacity>
                                     ) : (
@@ -383,7 +394,7 @@ const RequestsScreen = ({ navigation }: any) => {
 
         return (
             <Animated.View entering={FadeInDown.delay(index * 100).springify()}>
-                <View style={[styles.requestCard, themeStyles.card]}>
+                <View style={styles.requestCard}>
                     <View style={styles.cardHeader}>
                         {item.post.images && item.post.images[0] ? (
                             <Image source={{ uri: item.post.images[0] }} style={styles.postThumbnail} />
@@ -393,9 +404,9 @@ const RequestsScreen = ({ navigation }: any) => {
                             </View>
                         )}
                         <View style={styles.headerText}>
-                            <Text style={[styles.postTitleLarge, themeStyles.text]} numberOfLines={1}>{item.post?.title}</Text>
+                            <Text style={styles.postTitleLarge} numberOfLines={1}>{item.post?.title}</Text>
                             <View style={styles.metaRow}>
-                                <Text style={styles.sentToText}>To: <Text style={{ fontWeight: 'bold', color: '#fff' }}>{item.recipient?.displayName}</Text></Text>
+                                <Text style={styles.sentToText}>To: <Text style={{ fontWeight: 'bold', color: colors.text }}>{item.recipient?.displayName}</Text></Text>
                                 <Text style={styles.dateText}>• {formatDate(item.createdAt)}</Text>
                             </View>
                         </View>
@@ -403,7 +414,7 @@ const RequestsScreen = ({ navigation }: any) => {
                             onPress={() => handleDelete(item._id, 'withdraw')}
                             style={styles.deleteIcon}
                         >
-                            <Trash2 size={18} color="rgba(255,255,255,0.4)" />
+                            <Trash2 size={18} color={colors.textMuted} />
                         </TouchableOpacity>
                     </View>
 
@@ -436,14 +447,14 @@ const RequestsScreen = ({ navigation }: any) => {
                                         }}
                                         style={[styles.iconButtonNeon, { marginRight: 8 }]}
                                     >
-                                        <Navigation size={18} color="white" />
+                                        <Navigation size={18} color={colors.white} />
                                     </TouchableOpacity>
                                 )}
                                 <TouchableOpacity
                                     onPress={() => openChat(item, item.recipient._id)}
                                     style={styles.iconButtonNeon}
                                 >
-                                    <MessageCircle size={18} color="white" />
+                                    <MessageCircle size={18} color={colors.white} />
                                 </TouchableOpacity>
                             </View>
                         )}
@@ -456,7 +467,7 @@ const RequestsScreen = ({ navigation }: any) => {
                                     onPress={() => setRatingRequest(item)}
                                     style={styles.rateButton}
                                 >
-                                    <Star size={16} color="#facc15" />
+                                    <Star size={16} color={colors.warning} />
                                     <Text style={styles.rateButtonText}>RATE WORK</Text>
                                 </TouchableOpacity>
                             ) : (
@@ -472,12 +483,23 @@ const RequestsScreen = ({ navigation }: any) => {
     };
 
     return (
-        <SafeAreaView style={[styles.container, themeStyles.container]} edges={['top']}>
+        <SafeAreaView style={styles.container} edges={['top']}>
             <StatusBar
                 barStyle={isDark ? 'light-content' : 'dark-content'}
             />
             <View style={styles.innerContainer}>
                 <View style={styles.headerBar}>
+                    {canGoBack && (
+                        <TouchableOpacity
+                            testID="requests-back-button"
+                            accessibilityRole="button"
+                            accessibilityLabel="Go back"
+                            onPress={handleBack}
+                            style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+                        >
+                            <ArrowLeft size={20} color={colors.text} />
+                        </TouchableOpacity>
+                    )}
                     <Text style={[styles.headerTitle, { color: colors.text }]}>
                         Requests<Text style={{ color: colors.primary }}>.</Text>
                     </Text>
@@ -497,7 +519,7 @@ const RequestsScreen = ({ navigation }: any) => {
                             <Text style={[
                                 styles.tabText,
                                 activeTab === 'received'
-                                    ? { color: '#ffffff', fontWeight: 'bold' }
+                                    ? { color: colors.white, fontWeight: 'bold' }
                                     : { color: colors.textSecondary }
                             ]}>Received</Text>
                         </TouchableOpacity>
@@ -513,7 +535,7 @@ const RequestsScreen = ({ navigation }: any) => {
                             <Text style={[
                                 styles.tabText,
                                 activeTab === 'sent'
-                                    ? { color: '#ffffff', fontWeight: 'bold' }
+                                    ? { color: colors.white, fontWeight: 'bold' }
                                     : { color: colors.textSecondary }
                             ]}>Sent</Text>
                         </TouchableOpacity>
@@ -532,7 +554,7 @@ const RequestsScreen = ({ navigation }: any) => {
                         contentContainerStyle={styles.listContent}
                         ListEmptyComponent={
                             <View style={styles.emptyContainer}>
-                                <Text style={[styles.emptyText, themeStyles.textSecondary]}>No requests found</Text>
+                                <Text style={styles.emptyText}>No requests found</Text>
                             </View>
                         }
                     />
@@ -559,10 +581,10 @@ const RequestsScreen = ({ navigation }: any) => {
     );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#000000',
+        backgroundColor: colors.background,
     },
     innerContainer: {
         flex: 1,
@@ -570,7 +592,18 @@ const styles = StyleSheet.create({
         paddingTop: 12,
     },
     headerBar: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
         marginBottom: 12,
+    },
+    backButton: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     headerTitle: {
         fontSize: 32,
@@ -614,14 +647,14 @@ const styles = StyleSheet.create({
         width: 60,
         height: 60,
         borderRadius: 8,
-        backgroundColor: '#27272a',
+        backgroundColor: colors.elevated,
         marginRight: 12,
     },
     placeholderThumbnail: {
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.1)',
+        borderColor: colors.border,
     },
     headerText: {
         flex: 1,
@@ -649,20 +682,20 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: '#27272a',
+        backgroundColor: colors.elevated,
     },
 
     userName: {
-        color: '#ffffff',
+        color: colors.text,
         fontWeight: 'bold',
         fontSize: 16,
     },
     requestContext: {
-        color: '#a1a1aa',
+        color: colors.textSecondary,
         fontSize: 12,
     },
     postTitle: {
-        color: '#60a5fa', // blue-400
+        color: colors.info,
         fontWeight: '500',
         fontSize: 14,
     },
@@ -680,22 +713,22 @@ const styles = StyleSheet.create({
         borderWidth: 1,
     },
     rejectButton: {
-        backgroundColor: 'rgba(239, 68, 68, 0.1)', // red-500/10
-        borderColor: 'rgba(239, 68, 68, 0.2)',
+        backgroundColor: colors.dangerSoft,
+        borderColor: colors.danger,
         marginRight: 8,
     },
     approveButton: {
-        backgroundColor: 'rgba(34, 197, 94, 0.1)', // green-500/10
-        borderColor: 'rgba(34, 197, 94, 0.2)',
+        backgroundColor: colors.successSoft,
+        borderColor: colors.success,
         marginLeft: 8,
     },
     rejectText: {
-        color: '#ef4444',
+        color: colors.danger,
         fontWeight: 'bold',
         marginLeft: 8,
     },
     approveText: {
-        color: '#22c55e',
+        color: colors.success,
         fontWeight: 'bold',
         marginLeft: 8,
     },
@@ -706,49 +739,45 @@ const styles = StyleSheet.create({
         borderWidth: 1,
     },
     approvedBadge: {
-        backgroundColor: 'rgba(34, 197, 94, 0.1)',
-        borderColor: 'rgba(34, 197, 94, 0.2)',
+        backgroundColor: colors.successSoft,
+        borderColor: colors.success,
     },
     rejectedBadge: {
-        backgroundColor: 'rgba(239, 68, 68, 0.1)',
-        borderColor: 'rgba(239, 68, 68, 0.2)',
+        backgroundColor: colors.dangerSoft,
+        borderColor: colors.danger,
     },
     statusText: {
         fontWeight: 'bold',
         textTransform: 'capitalize',
     },
     approvedText: {
-        color: '#22c55e',
+        color: colors.success,
     },
     rejectedText: {
-        color: '#ef4444',
+        color: colors.danger,
     },
     pendingText: {
-        color: '#eab308', // yellow-500
+        color: colors.warning,
     },
     sentToText: {
-        color: '#a1a1aa',
+        color: colors.textSecondary,
         fontSize: 12,
     },
-    boldWhite: {
-        color: '#ffffff',
-        fontWeight: 'bold',
-    },
     postTitleLarge: {
-        color: '#ffffff',
+        color: colors.text,
         fontWeight: 'bold',
         fontSize: 20,
         marginTop: 4,
     },
     postType: {
-        color: '#71717a',
+        color: colors.textMuted,
         fontSize: 12,
         textTransform: 'capitalize',
         marginTop: 2,
     },
     divider: {
         height: 1,
-        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+        backgroundColor: colors.borderSoft,
         marginVertical: 12,
     },
     footerRow: {
@@ -757,7 +786,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     statusLabel: {
-        color: '#71717a',
+        color: colors.textMuted,
         fontSize: 11,
         marginBottom: 2,
     },
@@ -774,7 +803,7 @@ const styles = StyleSheet.create({
         gap: 10,
     },
     whatsappButton: {
-        backgroundColor: '#16a34a', // green-600
+        backgroundColor: colors.success,
         paddingHorizontal: 16,
         paddingVertical: 10,
         borderRadius: 20,
@@ -784,7 +813,7 @@ const styles = StyleSheet.create({
         gap: 6,
     },
     callButton: {
-        backgroundColor: '#2563eb', // blue-600
+        backgroundColor: colors.info,
         paddingHorizontal: 16,
         paddingVertical: 10,
         borderRadius: 20,
@@ -793,12 +822,12 @@ const styles = StyleSheet.create({
         gap: 6,
     },
     actionButtonLabel: {
-        color: '#ffffff',
+        color: colors.white,
         fontWeight: 'bold',
         fontSize: 14,
     },
     callButtonText: { // Keeping for fallback if logic changes
-        color: 'white',
+        color: colors.white,
     },
     statusChip: {
         paddingHorizontal: 8,
@@ -807,8 +836,8 @@ const styles = StyleSheet.create({
         borderWidth: 1,
     },
     pendingBadge: {
-        backgroundColor: 'rgba(234, 179, 8, 0.1)', // yellow-500/10
-        borderColor: 'rgba(234, 179, 8, 0.2)',
+        backgroundColor: colors.warningSoft,
+        borderColor: colors.warning,
     },
     iconButton: {
         width: 36,
@@ -827,7 +856,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     emptyText: {
-        color: '#71717a',
+        color: colors.textMuted,
         fontSize: 16,
     },
     chatButton: {
@@ -840,7 +869,7 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     chatButtonText: {
-        color: '#ffffff',
+        color: colors.white,
         fontWeight: 'bold',
     },
     chatButtonNeon: {
@@ -851,8 +880,8 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         marginTop: 12,
         gap: 8,
-        backgroundColor: '#af25f4',
-        shadowColor: '#af25f4',
+        backgroundColor: colors.primary,
+        shadowColor: colors.primary,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 10,
@@ -864,8 +893,8 @@ const styles = StyleSheet.create({
         borderRadius: 22,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#af25f4',
-        shadowColor: '#af25f4',
+        backgroundColor: colors.primary,
+        shadowColor: colors.primary,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 10,
@@ -875,15 +904,15 @@ const styles = StyleSheet.create({
         minHeight: 44,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: 'rgba(16,185,129,0.2)',
-        backgroundColor: 'rgba(16,185,129,0.1)',
+        borderColor: colors.success,
+        backgroundColor: colors.successSoft,
         justifyContent: 'center',
         alignItems: 'center',
         flexDirection: 'row',
         gap: 8,
     },
     completeButtonText: {
-        color: '#10b981',
+        color: colors.success,
         fontWeight: '800',
         fontSize: 12,
     },
@@ -891,20 +920,20 @@ const styles = StyleSheet.create({
         minHeight: 44,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: 'rgba(250, 204, 21, 0.25)',
-        backgroundColor: 'rgba(250, 204, 21, 0.1)',
+        borderColor: colors.warning,
+        backgroundColor: colors.warningSoft,
         justifyContent: 'center',
         alignItems: 'center',
         flexDirection: 'row',
         gap: 8,
     },
     rateButtonText: {
-        color: '#facc15',
+        color: colors.warning,
         fontWeight: '800',
         fontSize: 12,
     },
     ratedText: {
-        color: '#a1a1aa',
+        color: colors.textMuted,
         fontSize: 12,
         textAlign: 'center',
     },

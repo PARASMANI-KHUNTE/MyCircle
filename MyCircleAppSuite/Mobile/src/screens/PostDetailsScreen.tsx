@@ -846,7 +846,7 @@ const PostDetailsScreen = ({ route, navigation }: any) => {
                             onPress={handleLike}
                             accessibilityRole="switch"
                             accessibilityLabel="Like post"
-                            accessibilityState={accessibilityState(Boolean(isLiked))}
+                            accessibilityState={{ checked: Boolean(isLiked) }}
                             hitSlop={ACCESSIBILITY_HIT_SLOP}
                             style={[
                                 styles.actionIconBtn,

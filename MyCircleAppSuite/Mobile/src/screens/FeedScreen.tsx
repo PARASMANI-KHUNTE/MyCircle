@@ -20,7 +20,7 @@ import { useToast } from '../components/ui/Toast';
 import { buildFeedMapHtml, buildLocationUpdateScript } from '../utils/feedMapHtml';
 import { formatErrorMessage } from '../utils/errorMessage';
 import PaginationFooter from '../components/ui/PaginationFooter';
-import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
+import { ACCESSIBILITY_HIT_SLOP, COMPACT_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -680,7 +680,7 @@ const FeedScreen = ({ navigation, route }: any) => {
                             accessibilityRole="button"
                             accessibilityLabel={`Show ${cat.label} posts`}
                             accessibilityState={accessibilityState(selectedCategory === cat.id)}
-                            hitSlop={ACCESSIBILITY_HIT_SLOP}
+                            hitSlop={COMPACT_HIT_SLOP}
                         >
                             <cat.icon size={15} color={selectedCategory === cat.id ? '#ffffff' : colors.textSecondary} />
                             <Text style={[
@@ -707,7 +707,7 @@ const FeedScreen = ({ navigation, route }: any) => {
                         accessibilityRole="button"
                         accessibilityLabel={locationFilter !== 'All' ? `Location: ${locationFilter}` : 'Choose location'}
                         accessibilityState={accessibilityState(locationFilter !== 'All')}
-                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        hitSlop={COMPACT_HIT_SLOP}
                     >
                         <MapIcon size={15} color={locationFilter !== 'All' ? colors.primary : colors.textSecondary} />
                         <Text style={[
@@ -733,7 +733,7 @@ const FeedScreen = ({ navigation, route }: any) => {
                         accessibilityRole="button"
                         accessibilityLabel={selectedDate ? `Post date: ${selectedDate}` : 'Choose post date'}
                         accessibilityState={accessibilityState(Boolean(selectedDate))}
-                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        hitSlop={COMPACT_HIT_SLOP}
                     >
                         <CalendarDays size={15} color={selectedDate ? colors.primary : colors.textSecondary} />
                         <Text style={[
@@ -761,7 +761,7 @@ const FeedScreen = ({ navigation, route }: any) => {
                         accessibilityRole="button"
                         accessibilityLabel="Urgent posts only"
                         accessibilityState={accessibilityState(urgentOnly)}
-                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        hitSlop={COMPACT_HIT_SLOP}
                     >
                         <Flame size={15} color={urgentOnly ? '#ffffff' : '#ef4444'} />
                         <Text style={[
@@ -787,7 +787,7 @@ const FeedScreen = ({ navigation, route }: any) => {
                         accessibilityRole="button"
                         accessibilityLabel={`Sort order: ${sortOrder.replace('_', ' ')}`}
                         accessibilityState={accessibilityState(sortOrder !== 'latest')}
-                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        hitSlop={COMPACT_HIT_SLOP}
                     >
                         <ArrowDownUp size={15} color={sortOrder !== 'latest' ? colors.primary : colors.textSecondary} />
                         <Text style={[
@@ -813,7 +813,7 @@ const FeedScreen = ({ navigation, route }: any) => {
                         accessibilityRole="button"
                         accessibilityLabel={`Price range: ${priceRange.replace('to', ' to ')}`}
                         accessibilityState={accessibilityState(priceRange !== 'all')}
-                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        hitSlop={COMPACT_HIT_SLOP}
                     >
                         <Text style={[
                             styles.filterText,
@@ -839,7 +839,7 @@ const FeedScreen = ({ navigation, route }: any) => {
                             ? `Nearby posts within ${distanceRadius} km`
                             : 'Filter by nearby posts'}
                         accessibilityState={accessibilityState(isNearby)}
-                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        hitSlop={COMPACT_HIT_SLOP}
                     >
                         <MapPin size={15} color={isNearby ? '#ffffff' : colors.textSecondary} />
                         <Text style={[

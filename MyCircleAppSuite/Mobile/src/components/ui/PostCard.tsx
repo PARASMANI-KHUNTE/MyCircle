@@ -21,7 +21,7 @@ import { formatPostPrice, reconcileLikes, resolveShareLink } from '../../utils/p
 import { getLocalPlaceholderSuggestion } from '../../utils/aiPlaceholders';
 import GenerativePlaceholder from './GenerativePlaceholder';
 import TrustBadge from './TrustBadge';
-import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../../utils/accessibility';
+import { COMPACT_HIT_SLOP, accessibilityState } from '../../utils/accessibility';
 
 interface PostCardProps {
     post: {
@@ -219,7 +219,7 @@ const PostCard = ({ post, onPress }: PostCardProps) => {
                             ? `Remove ${post.title} from favorites`
                             : `Save ${post.title} to favorites`}
                         accessibilityState={accessibilityState(isLiked)}
-                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        hitSlop={COMPACT_HIT_SLOP}
                         style={[
                             styles.circleActionBtn,
                             {
@@ -241,7 +241,7 @@ const PostCard = ({ post, onPress }: PostCardProps) => {
                         onPress={handleShare}
                         accessibilityRole="button"
                         accessibilityLabel={`Share ${post.title}`}
-                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                        hitSlop={COMPACT_HIT_SLOP}
                         style={[
                             styles.circleActionBtn,
                             {

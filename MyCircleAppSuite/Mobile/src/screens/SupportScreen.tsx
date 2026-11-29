@@ -7,7 +7,7 @@ import { Alert } from '../utils/alert';
 import { useTheme } from '../context/ThemeContext';
 import { submitSupportRequest } from '../services/supportService';
 import { SupportSubjectType, SupportType } from '../utils/supportSubmission';
-import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
+import { COMPACT_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 const TYPES: SupportType[] = ['report', 'help', 'feedback'];
 const CATEGORIES = ['spam', 'harassment', 'scam', 'impersonation', 'hate_speech', 'nudity', 'violence', 'other'];
@@ -81,7 +81,7 @@ const SupportScreen = ({ navigation, route }: any) => {
                                     accessibilityRole="button"
                                     accessibilityLabel={`${option} request type`}
                                     accessibilityState={accessibilityState(type === option, locked)}
-                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                    hitSlop={COMPACT_HIT_SLOP}
                                     style={[
                                         styles.typeButton,
                                         {
@@ -135,7 +135,7 @@ const SupportScreen = ({ navigation, route }: any) => {
                                         accessibilityRole="button"
                                         accessibilityLabel={`${option.replace('_', ' ')} category`}
                                         accessibilityState={accessibilityState(category === option)}
-                                        hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                        hitSlop={COMPACT_HIT_SLOP}
                                         style={[
                                             styles.categoryChip,
                                             { borderColor: colors.borderSoft, backgroundColor: category === option ? colors.primary : colors.cardSoft },

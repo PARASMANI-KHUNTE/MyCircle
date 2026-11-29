@@ -15,7 +15,7 @@ import { usePagedList } from '../hooks/usePagedList';
 import { invalidatePosts } from '../hooks/usePosts';
 import { formatRating, normalizeProfileStats, resolveAvatarUri, type ProfileViewStats } from '../utils/profileData';
 import PaginationFooter from '../components/ui/PaginationFooter';
-import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
+import { ACCESSIBILITY_HIT_SLOP, COMPACT_HIT_SLOP, accessibilityState } from '../utils/accessibility';
 
 
 const ProfileScreen = ({ navigation, route }: any) => {
@@ -425,7 +425,7 @@ const ProfileScreen = ({ navigation, route }: any) => {
                                     accessibilityRole="button"
                                     accessibilityLabel="List view"
                                     accessibilityState={accessibilityState(viewMode === 'list')}
-                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                    hitSlop={COMPACT_HIT_SLOP}
                                     style={[styles.viewModeBtn, viewMode === 'list' && { backgroundColor: '#af25f4', borderWidth: 2 }]}
                                 >
                                     <Text style={{ color: viewMode === 'list' ? '#fff' : '#94a3b8', fontSize: 10, fontWeight: viewMode === 'list' ? '800' : '600' }}>LIST</Text>
@@ -435,7 +435,7 @@ const ProfileScreen = ({ navigation, route }: any) => {
                                     accessibilityRole="button"
                                     accessibilityLabel="Grid view"
                                     accessibilityState={accessibilityState(viewMode === 'grid')}
-                                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                                    hitSlop={COMPACT_HIT_SLOP}
                                     style={[styles.viewModeBtn, viewMode === 'grid' && { backgroundColor: '#af25f4', borderWidth: 2 }]}
                                 >
                                     <Text style={{ color: viewMode === 'grid' ? '#fff' : '#94a3b8', fontSize: 10, fontWeight: viewMode === 'grid' ? '800' : '600' }}>GRID</Text>

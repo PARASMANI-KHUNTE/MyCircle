@@ -38,7 +38,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import { KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity } from 'react-native';
 import { submitSupportRequest } from '../src/services/supportService';
 import SupportScreen from '../src/screens/SupportScreen';
-import { ACCESSIBILITY_HIT_SLOP } from '../src/utils/accessibility';
+import { COMPACT_HIT_SLOP } from '../src/utils/accessibility';
 
 const flush = () => new Promise<void>((resolve) => setImmediate(() => resolve()));
 const getButton = (tree: ReactTestRenderer.ReactTestRenderer, testID: string) =>
@@ -113,7 +113,7 @@ describe('SupportScreen', () => {
         expect(helpChip.props.accessibilityRole).toBe('button');
         expect(helpChip.props.accessibilityLabel).toBe('help request type');
         expect(helpChip.props.accessibilityState).toEqual({ selected: false, disabled: true });
-        expect(helpChip.props.hitSlop).toBe(ACCESSIBILITY_HIT_SLOP);
+        expect(helpChip.props.hitSlop).toBe(COMPACT_HIT_SLOP);
         expect(getButton(tree, 'support-type-report').props.accessibilityState)
             .toEqual({ selected: true, disabled: false });
 

@@ -17,6 +17,7 @@ import {
     type PresenceOverrides,
 } from '../utils/chatPresence';
 import { ACCESSIBILITY_HIT_SLOP, accessibilityState } from '../utils/accessibility';
+import { resolveAvatarUri } from '../utils/profileData';
 
 const ChatListScreen = ({ navigation }: any) => {
     const { colors, isDark } = useTheme();
@@ -235,7 +236,7 @@ const ChatListScreen = ({ navigation }: any) => {
                             )}
                             <View style={styles.avatarWrapper}>
                                 <Image
-                                    source={{ uri: otherUser?.avatar || `https://api.dicebear.com/7.x/avataaars/png?seed=${otherUser?.displayName}` }}
+                                    source={{ uri: resolveAvatarUri(otherUser?.avatar, undefined, otherUser?.displayName) }}
                                     style={styles.avatar}
                                 />
                                 {isOtherUserOnline && <View style={styles.activeIndicator} />}

@@ -12,6 +12,7 @@ import { applyCompletionResult } from '../utils/requestState';
 import RateRequestModal from '../components/ui/RateRequestModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { useTabPressScrollToTop } from '../hooks/useTabPressScrollToTop';
 import ThemedAlert from '../components/ui/ThemedAlert';
 import { useNotifications } from '../context/NotificationContext';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -44,6 +45,8 @@ const RequestsScreen = ({ navigation }: any) => {
     const styles = useMemo(() => createStyles(colors), [colors]);
     const hasLoadedRef = useRef(false);
     const fetchSeqRef = useRef(0);
+    const listRef = useRef<any>(null);
+    useTabPressScrollToTop(navigation, listRef);
     const canGoBack = typeof navigation?.canGoBack === 'function' ? navigation.canGoBack() : false;
 
     const fetchRequests = useCallback(async () => {
@@ -593,6 +596,7 @@ const RequestsScreen = ({ navigation }: any) => {
                     </View>
                 ) : (
                     <FlatList
+                        ref={listRef}
                         data={activeTab === 'received' ? receivedRequests : sentRequests}
                         keyExtractor={item => item._id}
                         renderItem={activeTab === 'received' ? renderReceivedItem : renderSentItem}
@@ -835,44 +839,12 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
         fontSize: 11,
         marginBottom: 2,
     },
-    statusTextLarge: {
-        fontWeight: 'bold',
-        textTransform: 'capitalize',
-        fontSize: 16,
-    },
     contactActions: {
         flexDirection: 'row',
     },
     postDecisionActions: {
         marginTop: 12,
         gap: 10,
-    },
-    whatsappButton: {
-        backgroundColor: colors.success,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 20,
-        marginRight: 8,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    callButton: {
-        backgroundColor: colors.info,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 20,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    actionButtonLabel: {
-        color: colors.white,
-        fontWeight: 'bold',
-        fontSize: 14,
-    },
-    callButtonText: { // Keeping for fallback if logic changes
-        color: colors.white,
     },
     statusChip: {
         paddingHorizontal: 8,
@@ -883,14 +855,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     pendingBadge: {
         backgroundColor: colors.warningSoft,
         borderColor: colors.warning,
-    },
-    iconButton: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginLeft: 8,
     },
     loadingContainer: {
         marginTop: 40,
@@ -903,15 +867,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     emptyText: {
         color: colors.textMuted,
         fontSize: 16,
-    },
-    chatButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 10,
-        borderRadius: 10,
-        marginTop: 12,
-        gap: 8,
     },
     chatButtonText: {
         color: colors.white,

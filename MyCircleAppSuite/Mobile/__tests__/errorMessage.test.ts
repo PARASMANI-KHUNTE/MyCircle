@@ -41,5 +41,21 @@ describe('formatErrorMessage', () => {
 
     it('handles Google Sign-In cancellation gracefully', () => {
         expect(formatErrorMessage('SIGN_IN_CANCELLED')).toBe('Google Sign-In was cancelled.');
+        expect(formatErrorMessage({ code: 12501 })).toBe('Google Sign-In was cancelled.');
+        expect(formatErrorMessage('Google Sign-In was cancelled by user')).toBe('Google Sign-In was cancelled.');
+    });
+
+    it('does not treat unrelated cancellations or error codes as Google Sign-In', () => {
+        expect(formatErrorMessage('Request cancelled by user')).toBe('Request cancelled by user');
+        expect(formatErrorMessage('Cancelled bookings are not refundable')).toBe('Cancelled bookings are not refundable');
+        expect(formatErrorMessage('Order 12501 could not be found')).toBe('Order 12501 could not be found');
+    });
+
+    it('only hides real stack traces, not messages containing the word at', () => {
+        expect(formatErrorMessage('Password must be at least 8 characters long')).toBe(
+            'Password must be at least 8 characters long'
+        );
+        expect(formatErrorMessage('Meeting at 5pm')).toBe('Meeting at 5pm');
+        expect(formatErrorMessage('TypeError: boom\n    at render (/src/Feed.tsx:42:11)', 'Technical error')).toBe('Technical error');
     });
 });

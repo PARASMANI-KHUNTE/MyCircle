@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
     View,
     Text,
@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { Alert } from '../../utils/alert';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MapPin, Heart, Share2, ArrowRight } from 'lucide-react-native';
 import { getAvatarUrl } from '../../utils/avatar';
 import { useAuth } from '../../context/AuthContext';
@@ -67,16 +66,6 @@ const PostCard = ({ post, onPress }: PostCardProps) => {
         () => getLocalPlaceholderSuggestion(post.title, post.description, post.type),
         [post.title, post.description, post.type]
     );
-
-    const checkShared = useCallback(async () => {
-        try {
-            await AsyncStorage.getItem('sharedPosts');
-        } catch {}
-    }, []);
-
-    useEffect(() => {
-        checkShared();
-    }, [checkShared]);
 
     const isLiked = currentUser && likes.includes(currentUser._id);
 
@@ -334,8 +323,8 @@ const PostCard = ({ post, onPress }: PostCardProps) => {
                         </View>
                     </View>
 
-                    <View style={styles.inquireButton}>
-                        <Text style={[styles.inquireButtonText, { color: colors.primary }]}>
+                    <View style={styles.detailsHint} pointerEvents="none" accessible={false}>
+                        <Text style={[styles.detailsHintText, { color: colors.primary }]}>
                             Details
                         </Text>
                         <ArrowRight size={14} color={colors.primary} style={{ marginLeft: 4 }} />
@@ -483,15 +472,11 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         marginBottom: 1,
     },
-    inquireButton: {
+    detailsHint: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: 6,
-        paddingHorizontal: 12,
-        borderRadius: 12,
-        backgroundColor: 'rgba(99, 102, 241, 0.08)',
     },
-    inquireButtonText: {
+    detailsHintText: {
         fontSize: 13,
         fontWeight: '700',
     },

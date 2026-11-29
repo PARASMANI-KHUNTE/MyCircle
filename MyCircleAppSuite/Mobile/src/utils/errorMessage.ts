@@ -19,8 +19,8 @@ export const formatErrorMessage = (error: any, fallback = 'Something went wrong.
         raw = typeof first === 'string' ? first : (first?.msg || first?.message || '');
     } else if (error?.message && typeof error.message === 'string') {
         raw = error.message;
-    } else if (error?.code && typeof error.code === 'string') {
-        raw = error.code;
+    } else if (error?.code !== undefined && error?.code !== null) {
+        raw = String(error.code);
     } else {
         try {
             raw = String(error);
@@ -33,6 +33,7 @@ export const formatErrorMessage = (error: any, fallback = 'Something went wrong.
     if (!raw || raw === '[object Object]') return fallback;
 
     const lower = raw.toLowerCase();
+    const errorCode = String(error?.code ?? '').toUpperCase();
 
     // Network / Offline errors
     if (
@@ -50,7 +51,14 @@ export const formatErrorMessage = (error: any, fallback = 'Something went wrong.
     if (lower.includes('developer_error')) {
         return 'Google Sign-In configuration error. Please try again or use email sign-in.';
     }
-    if (lower.includes('sign_in_cancelled') || lower.includes('cancelled') || lower.includes('12501')) {
+    const isGoogleSignInCancellation =
+        lower.includes('sign_in_cancelled') ||
+        lower === 'cancelled' ||
+        lower === 'user cancelled' ||
+        (lower.includes('google') && lower.includes('cancel')) ||
+        errorCode === '12501' ||
+        lower === '12501';
+    if (isGoogleSignInCancellation) {
         return 'Google Sign-In was cancelled.';
     }
     if (lower.includes('play_services_not_available')) {
@@ -105,8 +113,9 @@ export const formatErrorMessage = (error: any, fallback = 'Something went wrong.
     }
 
     // Technical JavaScript stack trace / error objects
+    const hasStackFrame = /(^|\n)\s*at\s+\S+.*:\d+:\d+/i.test(raw) || lower.startsWith('at ');
     if (
-        lower.includes('at ') ||
+        hasStackFrame ||
         lower.includes('cannot read propert') ||
         lower.includes('typeerror') ||
         lower.includes('referenceerror') ||

@@ -37,7 +37,6 @@ import ProfileScreen from './src/screens/ProfileScreen';
 import EditPostScreen from './src/screens/EditPostScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
-import LoginSuccessScreen from './src/screens/LoginSuccessScreen';
 import NotFoundScreen from './src/screens/NotFoundScreen';
 import SupportScreen from './src/screens/SupportScreen';
 import AdminDashboardScreen from './src/screens/admin/AdminDashboardScreen';
@@ -73,7 +72,6 @@ const RootNavigator = () => {
                     <Stack.Screen name="Welcome" component={HomeScreen} />
                     <Stack.Screen name="Login" component={LoginScreen} />
                     <Stack.Screen name="Register" component={RegisterScreen} />
-                    <Stack.Screen name="LoginSuccess" component={LoginSuccessScreen} />
                     <Stack.Screen name="NotFound" component={NotFoundScreen} />
                 </>
             ) : (
@@ -92,7 +90,6 @@ const RootNavigator = () => {
                     <Stack.Screen name="Support" component={SupportScreen} options={{ headerShown: false }} />
                     <Stack.Screen name="UserProfile" component={ProfileScreen} />
                     <Stack.Screen name="EditPost" component={EditPostScreen} />
-                    <Stack.Screen name="LoginSuccess" component={LoginSuccessScreen} />
                     {isAdmin && (
                         <>
                             <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} options={{ headerShown: false }} />

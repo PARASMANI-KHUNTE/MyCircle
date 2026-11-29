@@ -30,6 +30,7 @@ import {
 import ThemedAlert from '../components/ui/ThemedAlert';
 import Stepper from '../components/ui/Stepper';
 import { DARK_TILE_URL, LABELS_TILE_URL, MAP_MAX_NATIVE_ZOOM } from '../constants/mapTiles';
+import { ACCESSIBILITY_HIT_SLOP } from '../utils/accessibility';
 
 const CreatePostScreen = ({ navigation }: any) => {
     const queryClient = useQueryClient();
@@ -226,20 +227,30 @@ const CreatePostScreen = ({ navigation }: any) => {
     };
 
     const reverseGeocode = async (lat: number, lon: number) => {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+
         try {
-            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&addressdetails=1`, { headers: { 'User-Agent': 'MyCircleApp/1.0' } });
+            const response = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&addressdetails=1`,
+                { headers: { 'User-Agent': 'MyCircleApp/1.0' }, signal: controller.signal },
+            );
+            if (!response.ok) throw new Error(`Geocode failed: ${response.status}`);
             const data = await response.json();
             if (data.display_name) {
-                let display = data.display_name;
-                const parts = display.split(', ');
+                const parts = data.display_name.split(', ');
                 if (parts.length > 2) return `${parts[0]}, ${parts[1]}`;
-                return display;
+                return data.display_name;
             }
         } catch (e) { console.error(e); }
+        finally { clearTimeout(timeoutId); }
+
         return `Pinned Location (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
     };
 
     const handleCreate = async () => {
+        if (isSubmittingRef.current) return;
+
         const invalid = validatePostDraft('all', validationDraft());
         if (invalid) {
             setFormError(invalid);
@@ -262,6 +273,7 @@ const CreatePostScreen = ({ navigation }: any) => {
             return;
         }
 
+        isSubmittingRef.current = true;
         setLoading(true);
         try {
             const formData = new FormData();
@@ -288,7 +300,6 @@ const CreatePostScreen = ({ navigation }: any) => {
             await api.post('/posts', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
             await invalidatePosts(queryClient);
 
-            isSubmittingRef.current = true;
             showAlert('Success', 'Post created successfully!', () => {
                 resetForm();
                 isSubmittingRef.current = false;
@@ -296,6 +307,7 @@ const CreatePostScreen = ({ navigation }: any) => {
             });
         } catch (error: any) {
             console.error(error);
+            isSubmittingRef.current = false;
             showAlert('Error', formatErrorMessage(error, 'Failed to create post. Please try again.'));
         } finally {
             setLoading(false);
@@ -587,7 +599,7 @@ const CreatePostScreen = ({ navigation }: any) => {
 
     return (
         <SafeAreaView style={[styles.mainContainer, { backgroundColor: colors.background }]}>
-            <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+            <StatusBar barStyle="light-content" />
 
             {/* Modern Gradient Background */}
             <View pointerEvents="none" style={styles.backgroundGradient}>
@@ -614,7 +626,13 @@ const CreatePostScreen = ({ navigation }: any) => {
                     <ArrowLeft size={20} color={colors.text} />
                 </TouchableOpacity>
                 <Text style={[styles.headerTitleMain, { color: colors.text }]}>New Post</Text>
-                <TouchableOpacity onPress={() => { }} style={styles.helpButton}>
+                <TouchableOpacity
+                    onPress={() => navigation.navigate('Support', { type: 'help' })}
+                    accessibilityRole="button"
+                    accessibilityLabel="Help creating a post"
+                    hitSlop={ACCESSIBILITY_HIT_SLOP}
+                    style={styles.helpButton}
+                >
                     <Info size={20} color={colors.textSecondary} />
                 </TouchableOpacity>
             </Animated.View>
@@ -677,29 +695,50 @@ const CreatePostScreen = ({ navigation }: any) => {
                             `}}
                         ref={webviewRef}
                         onMessage={async (e) => {
-                            const data = JSON.parse(e.nativeEvent.data);
+                            let data: any;
+                            try {
+                                data = JSON.parse(e.nativeEvent.data);
+                            } catch (error) {
+                                console.warn('Ignoring invalid map message', error);
+                                return;
+                            }
+                            if (!data || typeof data !== 'object') return;
+
                             const requestId = locationRequestRef.current;
+                            const hasValidCoordinates = (lat: any, lng: any) =>
+                                Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
+                                && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lng)) <= 180;
 
-                            if (data.type === 'location') {
-                                const addr = await reverseGeocode(data.lat, data.lng);
-                                if (requestId !== locationRequestRef.current) return;
-                                setCoordinates({ lat: data.lat, lng: data.lng });
-                                setLocation(addr);
-                                setLocationSource(getLocationSource('pin'));
-                            } else if (data.type === 'requestLoc') {
-                                const coords = await requestLocation();
-                                if (requestId !== locationRequestRef.current) return;
-
-                                if (coords) {
-                                    const addr = await reverseGeocode(coords.lat, coords.lng);
+                            try {
+                                if (data.type === 'location') {
+                                    if (!hasValidCoordinates(data.lat, data.lng)) return;
+                                    const lat = Number(data.lat);
+                                    const lng = Number(data.lng);
+                                    const addr = await reverseGeocode(lat, lng);
                                     if (requestId !== locationRequestRef.current) return;
-                                    setCoordinates({ lat: coords.lat, lng: coords.lng });
+                                    setCoordinates({ lat, lng });
                                     setLocation(addr);
                                     setLocationSource(getLocationSource('pin'));
-                                    webviewRef.current?.injectJavaScript(`window.updateCenter(${coords.lat}, ${coords.lng})`);
-                                } else {
-                                    showAlert('Location Access', 'Unable to get your current location. Check permission and GPS, then try again.');
+                                } else if (data.type === 'requestLoc') {
+                                    const coords = await requestLocation();
+                                    if (requestId !== locationRequestRef.current) return;
+
+                                    if (coords) {
+                                        if (!hasValidCoordinates(coords.lat, coords.lng)) return;
+                                        const lat = Number(coords.lat);
+                                        const lng = Number(coords.lng);
+                                        const addr = await reverseGeocode(lat, lng);
+                                        if (requestId !== locationRequestRef.current) return;
+                                        setCoordinates({ lat, lng });
+                                        setLocation(addr);
+                                        setLocationSource(getLocationSource('pin'));
+                                        webviewRef.current?.injectJavaScript(`window.updateCenter(${lat}, ${lng})`);
+                                    } else {
+                                        showAlert('Location Access', 'Unable to get your current location. Check permission and GPS, then try again.');
+                                    }
                                 }
+                            } catch (error) {
+                                console.warn('Map message handling failed', error);
                             }
                         }}
                     />
